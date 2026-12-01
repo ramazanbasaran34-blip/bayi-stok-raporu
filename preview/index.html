@@ -826,6 +826,12 @@ span.no { margin-right: 5px; }
   #karneBody .rhead h2 { font-size: 27px; }
   #karneBody .rsub { font-size: 16px; margin-top: 4px; }
 }
+
+@media screen {
+  .pfscroll { max-height: 70vh; overflow: auto; overscroll-behavior: contain; }
+  .rt.pf thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 2px 0 rgba(15, 47, 84, .25); }
+}
+@media print { .pfscroll { max-height: none !important; overflow: visible !important; } }
 </style>
 </head>
 <body>
@@ -3630,7 +3636,7 @@ span.no { margin-right: 5px; }
   }
   function pfYearTable(rows) {
     var ysA = pfYearsAsc(), cols = pfCols(ysA), n = cols.length, srt = pfSorted(rows), L = ysA[ysA.length - 1];
-    var h = '<div class="panel"><div class="rwrap"><table class="rt pf"><thead><tr>' + cols.map(pfTh).join('') + '</tr></thead><tbody>';
+    var h = '<div class="panel"><div class="rwrap' + (STATIC ? '' : ' pfscroll') + '"><table class="rt pf"><thead><tr>' + cols.map(pfTh).join('') + '</tr></thead><tbody>';
     srt.forEach(function (o) {
       var open = !STATIC && S.pOpen[o.d.c], gt = function (y) { return o.tot[y] == null ? '<span class="na">–</span>' : fmt(o.tot[y]); };
       h += '<tr class="prow' + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o) +
@@ -3648,7 +3654,7 @@ span.no { margin-right: 5px; }
     var y = pfYear(), srt = pfSorted(rows), isL = y === pfYearsAsc()[pfYearsAsc().length - 1], mx = 0;
     srt.forEach(function (o) { o.m[y].forEach(function (v) { if (v != null && v > mx) mx = v; }); });
     var cols = [{ k: 'rank', t: 'Türkiye sırası', c: 'no' }, { k: 'name', t: 'Bayi', c: 'l' }].concat(MONTHS.map(function (m, i) { return { k: 'm' + i, t: m.slice(0, 3), c: 'g' + (isL ? 3 : 2) }; })).concat([{ k: 'tot', t: 'Toplam', c: 'g' + (isL ? 3 : 2) }]);
-    var h = '<div class="panel"><div class="rwrap"><table class="rt pf pfm"><thead><tr>' + cols.map(pfTh).join('') + '</tr></thead><tbody>';
+    var h = '<div class="panel"><div class="rwrap' + (STATIC ? '' : ' pfscroll') + '"><table class="rt pf pfm"><thead><tr>' + cols.map(pfTh).join('') + '</tr></thead><tbody>';
     srt.forEach(function (o) {
       var open = !STATIC && S.pOpen[o.d.c];
       h += '<tr class="prow' + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o);
