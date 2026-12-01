@@ -2691,7 +2691,7 @@ span.no { margin-right: 5px; }
   var GT2 = { 1: [220, 232, 246], 2: [212, 235, 232], 3: [249, 229, 205], 4: [228, 221, 241] };
   function pdfBoxes(doc, y, boxes, k) {
     k = k || 1;
-    var W = doc.internal.pageSize.getWidth(), n = boxes.length, gap = 3, w = (W - 28 - gap * (n - 1)) / n, h = 22 * k;
+    var W = doc.internal.pageSize.getWidth(), n = boxes.length, gap = 3, w = (W - 28 - gap * (n - 1)) / n, maxR = boxes.reduce(function (m, bx) { return Math.max(m, bx.r.length); }, 0), h = Math.max(22, 9.4 + (maxR - 1) * 4.2 + 3) * k;
     boxes.forEach(function (bx, i) {
       var x = 14 + i * (w + gap), c = GC[bx.g];
       doc.setFillColor(GT[bx.g][0], GT[bx.g][1], GT[bx.g][2]); doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(.3); doc.roundedRect(x, y, w, h, 1.5, 1.5, 'FD');
@@ -2709,6 +2709,26 @@ span.no { margin-right: 5px; }
   function gHead(txt, g, extra) { return Object.assign({ content: txt, styles: { fillColor: GC[g], textColor: [255, 255, 255], halign: 'center' } }, extra || {}); }
   function gCell(txt, g, bold) { return { content: txt, styles: { fillColor: (ZODD ? GT2 : GT)[g], fontStyle: bold ? 'bold' : 'normal', halign: 'center' } }; }
 
+  function pdfPerfStrip(doc, y, d) {
+    var a = hasAnySales() ? pfAll('ALL').map[d.c] : null;
+    if (!a || !a.has) return y;
+    var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '', W = doc.internal.pageSize.getWidth();
+    var x = 14, w = W - 28, h = 17;
+    doc.setFillColor(247, 249, 252); doc.setDrawColor(210, 216, 226); doc.setLineWidth(.3); doc.roundedRect(x, y, w, h, 1.5, 1.5, 'FD');
+    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]); doc.rect(x + .3, y, 1.4, h, 'F');
+    doc.setFont('Inter', 'bold'); doc.setFontSize(9); tc(doc, NAVY); doc.text('Satış başarısı', x + 5, y + 5);
+    var p1 = ['Türkiye sırası: ' + pfRankTxt(a)];
+    if (b && b.has) p1.push('Bajaj: ' + pfRankTxt(b));
+    if (k && k.has) p1.push('Kanuni: ' + pfRankTxt(k));
+    p1.push(L + ' satış' + per + ': ' + fmt(a.cur), 'Türkiye payı: ' + pfShare(a.share));
+    var p2 = [];
+    if (P != null) p2.push(P + ' aynı dönem: ' + fmt(a.prevSame), 'Fark: ' + pfSigned(a.diff), 'Başarı oranı: ' + pfRateTxt(a) + ' (' + pfTierW(a) + ')');
+    p2.push('En iyi ay: ' + (a.bestM >= 0 ? MONTHS[a.bestM] + ' ' + fmt(a.bestV) + ' adet' : '–'));
+    doc.setFont('Inter', 'normal'); doc.setFontSize(8); tc(doc, INK);
+    doc.text(p1.join('     ·     '), x + 5, y + 10.4);
+    doc.text(p2.join('     ·     '), x + 5, y + 14.6);
+    return y + h + 4;
+  }
   function pdfDealerPage(doc, d, first) {
     if (!first) doc.addPage();
     var sp = !!ds.stats.split, ms = detailModels(d), ys = SY(), row = mkRow(d), nb = BR.length, W = doc.internal.pageSize.getWidth();
@@ -2724,6 +2744,7 @@ span.no { margin-right: 5px; }
     }
     doc.setFont('Inter', 'normal'); doc.setFontSize(9); tc(doc, GREY); doc.text(d.s + ' · ' + d.c + ' · ' + d.pk + ' · ' + d.pl, W - 14, y, { align: 'right' }); y += 5;
     y = pdfBoxes(doc, y, summaryBoxes([row]));
+    if (CTX === 'karne') y = pdfPerfStrip(doc, y, d);
     var top = y;
     /* sol: model detayları */
     var wl = 122, y1 = pdfH(doc, top + 2, 'Model detayları');
@@ -3872,20 +3893,25 @@ span.no { margin-right: 5px; }
     if (a.P != null) r.push([a.P + ' aynı dönem', a.prevSame], ['Fark', a.diff], ['Başarı oranı (%)', a.rate == null || a.rate === Infinity ? '' : Math.round(a.rate * 1000) / 10], ['Durum', a.rate == null ? '–' : pfTierW(a)]);
     return r;
   }
-  function perfCardHtml(d) {
-    if (!hasAnySales()) return '';
+  function perfBoxes(d) {
+    if (!hasAnySales()) return null;
     var a = pfAll('ALL').map[d.c];
-    if (!a || !a.has) return '';
-    var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], ysA = a.ys, L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '', bn = pfAll('ALL').bench;
+    if (!a || !a.has) return null;
+    var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '';
     var rk = [['Türkiye sırası (Bajaj + Kanuni)', pfRankTxt(a), 1]];
     if (b && b.has) rk.push(['Bajaj sırası', pfRankTxt(b)]);
     if (k && k.has) rk.push(['Kanuni sırası', pfRankTxt(k)]);
-    var boxes = [
+    return [
       { g: 4, t: 'Türkiye sıralaması · ' + L + ' satışı', r: rk },
       { g: 3, t: L + ' satış' + per, r: [['Toplam adet', fmt(a.cur), 1], ['Aylık ortalama', a.avg == null ? '–' : (Math.round(a.avg * 10) / 10).toLocaleString('tr-TR')], ['Türkiye payı', pfShare(a.share)]] },
       { g: 2, cls: P != null ? 'tier-' + (pfTier(a) || 'none') : '', t: P != null ? P + ' ile karşılaştırma' : 'Karşılaştırma', r: P != null ? [[P + ' aynı dönem', fmt(a.prevSame)], [P + ' tam yıl', fmt(a.tot[P])], ['Fark', pfSigned(a.diff)], ['Başarı oranı', pfRateTxt(a) + ' · ' + pfTierW(a), 1]] : [['Önceki yıl verisi yok', '–']] },
       { g: 1, t: 'En iyi ay · ' + L, r: [[a.bestM >= 0 ? MONTHS[a.bestM] : '–', a.bestV == null ? '–' : fmt(a.bestV) + ' adet', 1]] }
     ];
+  }
+  function perfCardHtml(d) {
+    var boxes = perfBoxes(d);
+    if (!boxes) return '';
+    var a = pfAll('ALL').map[d.c], ysA = a.ys;
     var cats = MONTHS.map(function (m) { return m.slice(0, 3); }), ser = ysA.map(function (y) { return { name: String(y), vals: a.m[y] }; });
     return '<h3 class="rh3">Satış başarısı</h3>' + summaryHtml(boxes) + '<div class="panel pfchart pfchart-k">' + chartBar(ysA) + pfSvg(S.pt, cats, chartApply(ser, ysA), { h: 180 }) + '</div>';
   }
