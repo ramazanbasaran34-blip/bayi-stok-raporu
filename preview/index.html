@@ -1439,9 +1439,9 @@ span.no { margin-right: 5px; }
   function bolgeOf(d) { return bolgeMap()[core.norm(d.s)] || null; }
   function bolgeOn() { return S.bolge !== 'ALL' && S.menu !== 'indir' && S.menu !== 'karne'; }
   function bolgeOk(d) { return !bolgeOn() || bolgeOf(d) === S.bolge; }
-  /* DBS limit durumu: Limit Açık için (1) Fark = DBS Limit - Toplam KDV Dahil en az LIM_MIN (en ucuz motor) olmalı VE (2) bankaya borç olmamalı. Bankaya Borç < 0 ise bankaya borç vardır → Kapalı. */
+  /* DBS limit durumu: Bankaya borç belirleyicidir. Bankaya Borç < 0 ise borç var → Kapalı; 0/pozitif ise borç yok → Açık. Banka borç bilgisi olmayan bayide Fark (DBS Limit - Toplam KDV Dahil) en az LIM_MIN ise Açık (yedek kural). */
   var LIM_MIN = 150000;
-  function limState(d) { if (!d || !d.dbs || d.dbs.length !== 6) return 'U'; if (d.bank != null && d.bank < 0) return 'K'; return d.dbs[5] < LIM_MIN ? 'K' : 'A'; }
+  function limState(d) { if (!d || !d.dbs || d.dbs.length !== 6) return 'U'; if (d.bank != null) return d.bank < 0 ? 'K' : 'A'; return d.dbs[5] < LIM_MIN ? 'K' : 'A'; }
   function bankTxt(d) { return d.bank == null ? 'Bilgi yok' : (d.bank < 0 ? 'Borç var' : 'Borç yok'); }
   var LIM_L = { A: 'Limit Açık', K: 'Limit Kapalı', U: 'Limit bilgisi yok' };
   function limChip(d) { var s = limState(d); return '<span class="lim ' + s.toLowerCase() + '">' + LIM_L[s] + '</span>'; }
@@ -2490,10 +2490,10 @@ span.no { margin-right: 5px; }
   function dbsHtml(d) {
     var bk = d.bank == null
       ? '<div class="bankrow unk"><span class="bl">Bankaya borç</span><span class="bt">Bilgi yok</span></div>'
-      : '<div class="bankrow ' + (d.bank < 0 ? 'has' : 'no') + '"><span class="bl">Bankaya borç</span><span class="bv">' + esc(tl(d.bank)) + '</span><span class="bt">' + (d.bank < 0 ? 'Banka borcu VAR → limit kapalı' : 'Banka borcu yok') + '</span></div>';
+      : '<div class="bankrow ' + (d.bank < 0 ? 'has' : 'no') + '"><span class="bl">Bankaya borç</span><span class="bv">' + esc(tl(d.bank)) + '</span><span class="bt">' + (d.bank < 0 ? 'Banka borcu VAR → limit kapalı' : 'Banka borcu yok → limit açık') + '</span></div>';
     return '<div class="rdbs"><h3 class="rh3">DBS durumu' + limChip(d) + '</h3><div class="dbsbox">' + d.dbs.map(function (v, i) {
       return '<div class="dc"><span class="dl">' + esc(DBS_L[i]) + '</span><span class="dv' + (i === 5 && v < 0 ? ' neg' : '') + '">' + esc(tl(v)) + '</span></div>';
-    }).join('') + '</div>' + bk + '<div class="rnote">Tutarlar TL, KDV dahildir. Limit Açık için: Fark en az 150.000 TL olmalı ve bankaya borç olmamalı.</div></div>';
+    }).join('') + '</div>' + bk + '<div class="rnote">Tutarlar TL, KDV dahildir. Limit, bankaya borç durumuna göredir: borç yoksa Açık, borç varsa Kapalı. (Banka borç bilgisi yoksa Fark ≥ 150.000 TL ise Açık.)</div></div>';
   }
   function pdfDbs(doc, d, x, y, w) {
     var H = doc.internal.pageSize.getHeight(), bh = 17, cw = w / 3, rh = bh / 2;
@@ -2515,7 +2515,7 @@ span.no { margin-right: 5px; }
     doc.setFont('Inter', 'bold'); doc.setFontSize(7.5); tc(doc, GREY); doc.text('Bankaya borç:', x, by);
     var bvx = x + doc.getTextWidth('Bankaya borç:') + 2;
     if (d.bank == null) { doc.setFont('Inter', 'normal'); tc(doc, GREY); doc.text('Bilgi yok', bvx, by); }
-    else { doc.setFont('Inter', 'bold'); if (d.bank < 0) doc.setTextColor(198, 47, 36); else doc.setTextColor(27, 94, 47); doc.text(tl(d.bank) + (d.bank < 0 ? '  ·  Borç var → limit kapalı' : '  ·  Borç yok'), bvx, by); }
+    else { doc.setFont('Inter', 'bold'); if (d.bank < 0) doc.setTextColor(198, 47, 36); else doc.setTextColor(27, 94, 47); doc.text(tl(d.bank) + (d.bank < 0 ? '  ·  Borç var → limit kapalı' : '  ·  Borç yok → limit açık'), bvx, by); }
     return by + 1;
   }
   function analizDetailHtml(d) {
@@ -3494,7 +3494,7 @@ span.no { margin-right: 5px; }
     return '<div class="ekl">' + rows.map(function (r, i) { return dlItem(r, i + 1); }).join('') + '</div>';
   }
   function dlIntro(n) {
-    return '<div class="rintro"><b>' + DL_TITLE + '</b><br><span>' + fmt(n) + ' bayi listeleniyor. Limit Açık için Fark (DBS Limit − Toplam KDV Dahil) en az 150.000 TL olmalı ve bankaya borç olmamalıdır; aksi halde Limit Kapalı. Bayi adına dokunun: DBS durumu, model stokları (bayiye faturalı / konsinye) ve aylık satış adetleri açılır.</span></div>';
+    return '<div class="rintro"><b>' + DL_TITLE + '</b><br><span>' + fmt(n) + ' bayi listeleniyor. Limit, bankaya borç durumuna göredir: bankaya borç yoksa Limit Açık, borç varsa (Bankaya Borç negatif) Limit Kapalı. Banka borç bilgisi olmayan bayide Fark (DBS Limit − Toplam KDV Dahil) en az 150.000 TL ise Açık. Bayi adına dokunun: DBS durumu, model stokları (bayiye faturalı / konsinye) ve aylık satış adetleri açılır.</span></div>';
   }
   function dlToolbar() {
     var b = function (a, lab, cls) { return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-dexp="' + a + '">' + lab + '</button>'; };
@@ -3517,7 +3517,7 @@ span.no { margin-right: 5px; }
   function pdfDl() {
     CTX = 'dbsl';
     var rows = dlRows(), doc = pdfNew('l'), ys = SY();
-    var y = pdfHead(doc, 25, DL_TITLE, [dlInfo() + ' · ' + rows.length + ' bayi', 'Limit Açık için Fark (DBS Limit − Toplam KDV Dahil) en az 150.000 TL olmalı ve bankaya borç olmamalıdır; aksi halde Limit Kapalı.']);
+    var y = pdfHead(doc, 25, DL_TITLE, [dlInfo() + ' · ' + rows.length + ' bayi', 'Limit, bankaya borç durumuna göredir: bankaya borç yoksa Limit Açık, borç varsa (Bankaya Borç negatif) Limit Kapalı. Banka borç bilgisi olmayan bayide Fark (DBS Limit − Toplam KDV Dahil) en az 150.000 TL ise Açık.']);
     y = pdfBoxes(doc, y, dlBoxes(rows), 1);
     y = pdfBoxes(doc, y, summaryBoxes(rows), 1);
     var cn = function (txt, g) { return { content: txt, styles: { halign: 'center', fontStyle: 'bold', textColor: g === 'A' ? [27, 94, 47] : g === 'K' ? [198, 47, 36] : GREY } }; };
@@ -3553,7 +3553,7 @@ span.no { margin-right: 5px; }
     var rows = dlRows(), ys = SY(), wb = new ExcelJS.Workbook(); wb.creator = 'ORACLE BAYİ STOK RAPORU'; wb.created = new Date();
     var c = function (s) { return rows.filter(function (r) { return limState(r.d) === s; }).length; };
     var w1 = wb.addWorksheet('Özet'); w1.addRow(['Alan', 'Değer']);
-    [['Rapor', DL_TITLE], ['Süzgeç', dlInfo()], ['Kural', 'Limit Açık için: Fark (DBS Limit - Toplam KDV Dahil) en az 150.000 TL olmalı VE bankaya borç olmamalı (Bankaya Borç < 0 ise borç var). Aksi halde Limit Kapalı. 150.000 TL en ucuz motor tutarıdır.'], ['Bayi sayısı', rows.length], ['Limit açık bayi', c('A')], ['Limit kapalı bayi', c('K')], ['Limit bilgisi olmayan bayi', c('U')],
+    [['Rapor', DL_TITLE], ['Süzgeç', dlInfo()], ['Kural', 'Limit, bankaya borç durumuna göredir: Bankaya Borç < 0 ise borç var → Limit Kapalı; 0 ise borç yok → Limit Açık. Banka borç bilgisi olmayan bayide Fark (DBS Limit - Toplam KDV Dahil) en az 150.000 TL ise Açık (yedek kural).'], ['Bayi sayısı', rows.length], ['Limit açık bayi', c('A')], ['Limit kapalı bayi', c('K')], ['Limit bilgisi olmayan bayi', c('U')],
       ['Toplam Tanımlı DBS (TL)', dsum(rows, 'd0')], ['Toplam DBS Limit (TL)', dsum(rows, 'd1')], ['Toplam KDV Dahil (TL)', dsum(rows, 'd4')], ['Güncel veri girişi', dataStamp(ds.asOf)]].forEach(function (r) { w1.addRow(r); });
     widths(w1, [34, 90]);
     var wl = wb.addWorksheet('DBS Limitleri');
