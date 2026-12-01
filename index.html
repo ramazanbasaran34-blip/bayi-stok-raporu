@@ -930,7 +930,7 @@ span.no { margin-right: 5px; }
         <button type="button" data-v="model" aria-pressed="false">Modele göre eksikler</button>
       </div>
     </div>
-    <label class="chk" id="onlyWrap"><input type="checkbox" id="onlyMiss"> Yalnız eksiği olan bayiler</label>
+    <label class="chk" id="onlyWrap"><input type="checkbox" id="onlyMiss" checked> Yalnız eksiği olan bayiler</label>
     <label class="chk" id="splitWrap"><input type="checkbox" id="splitChk"> Bayiye faturalı ve konsinyeyi ayrı göster</label>
   </div>
 
@@ -1444,7 +1444,7 @@ span.no { margin-right: 5px; }
   var ds = null, raw = null;
   var STANDALONE = true;
   var STATIC = false;
-  var S = { bolge: 'ALL', dlim: 'ALL', dq: '', dqm: 'name', dsort: 'name', dlOpen: false, menu: 'eksik', dlRep: 'eksik', dsub: 'eksik', dfmt: 'xlsx', dd: 'ALL', dopen: false, aq: '', aDealer: null, kd: 'ALL', kFrom: null, pv: 'year', py: null, pt: 'bar', cHide: {}, cVal: 'adet', ptp: 'month', psort: { key: 'rank', dir: 'asc' }, pOpen: {}, pq: '', pqm: 'name', kq: '', qm: 'name', aqm: 'name', kqm: 'name', brand: 'ALL', pk: 'ALL', q: '', view: 'matrix', onlyMiss: false, split: false, openAll: false, stokTab: 'bayi', sort: { bayi: { key: 'default', dir: 'desc' }, model: { key: 'default', dir: 'desc' }, analiz: { key: 'name', dir: 'asc' }, mstok: { key: 't', dir: 'desc' } }, mOpen: false, ef: 'none', eb: 'ALL', eq: '', eqm: 'name', eOpen: false };
+  var S = { bolge: 'ALL', dlim: 'ALL', dq: '', dqm: 'name', dsort: 'name', dlOpen: false, menu: 'eksik', dlRep: 'eksik', dsub: 'eksik', dfmt: 'xlsx', dd: 'ALL', dopen: false, aq: '', aDealer: null, kd: 'ALL', kFrom: null, pv: 'year', py: null, pt: 'bar', cHide: {}, cVal: 'adet', ptp: 'month', psort: { key: 'rank', dir: 'asc' }, pOpen: {}, pq: '', pqm: 'name', kq: '', qm: 'name', aqm: 'name', kqm: 'name', brand: 'ALL', pk: 'ALL', q: '', view: 'matrix', onlyMiss: true, split: false, openAll: false, stokTab: 'bayi', sort: { bayi: { key: 'default', dir: 'desc' }, model: { key: 'default', dir: 'desc' }, analiz: { key: 'name', dir: 'asc' }, mstok: { key: 't', dir: 'desc' } }, mOpen: false, ef: 'none', eb: 'ALL', eq: '', eqm: 'name', eOpen: false };
   var $ = function (id) { return document.getElementById(id); };
   var norm = core.norm;
   var fmt = function (n) { return Number(n).toLocaleString('tr-TR'); };
