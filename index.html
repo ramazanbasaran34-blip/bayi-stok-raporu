@@ -832,6 +832,19 @@ span.no { margin-right: 5px; }
   .rt.pf thead th { position: sticky; top: 0; z-index: 3; box-shadow: 0 2px 0 rgba(15, 47, 84, .25); }
 }
 @media print { .pfscroll { max-height: none !important; overflow: visible !important; } }
+
+@media screen {
+  .chbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin: 0 0 8px; }
+  .chbar .seg.sm { border-radius: 7px; }
+  .chbar .seg.sm button { min-height: 28px; padding: 0 11px; font-size: 12.5px; }
+  .chbar .chlab { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--fg-2); font-weight: 700; }
+  .chbar .ychip { min-height: 28px; padding: 0 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13px; font-weight: 600; cursor: pointer; color: var(--fg); }
+  .chbar .ychip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chbar .ychip.off { opacity: .9; text-decoration: line-through; color: var(--fg-2); background: var(--surface); }
+  .chbar .chsep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
+  .pfchart .pfsvg { max-width: 840px; margin: 0 auto; }
+  .pfchart-k .pfsvg { max-width: 660px; }
+}
 </style>
 </head>
 <body>
@@ -952,8 +965,6 @@ span.no { margin-right: 5px; }
       <div class="field"><label>Görünüm</label>
         <div class="seg" id="pfViewSeg" role="group" aria-label="Liste görünümü"><button type="button" data-v="year" aria-pressed="true">Yıla göre</button><button type="button" data-v="month" aria-pressed="false">Aylara göre</button></div></div>
       <div class="field" id="pfYearField" hidden><label>Yıl</label><div class="seg" id="pfYearSeg" role="group" aria-label="Yıl"></div></div>
-      <div class="field"><label>Grafik türü</label>
-        <div class="seg" id="pfTypeSeg" role="group" aria-label="Grafik türü"><button type="button" data-v="bar" aria-pressed="true">Çubuk</button><button type="button" data-v="line" aria-pressed="false">Çizgi</button></div></div>
       <div class="field"><label for="pfTopic">Grafik konusu</label>
         <select id="pfTopic"><option value="month">Aylık toplam satış</option><option value="top">En çok satan 15 bayi</option><option value="pl">Plasiyer bazında</option><option value="il">İl bazında (ilk 12)</option><option value="bolge">Bölge rengi</option></select></div>
       <div class="field grow">
@@ -1422,7 +1433,7 @@ span.no { margin-right: 5px; }
   var ds = null, raw = null;
   var STANDALONE = true;
   var STATIC = false;
-  var S = { bolge: 'ALL', dlim: 'ALL', dq: '', dqm: 'name', dsort: 'name', dlOpen: false, menu: 'eksik', dlRep: 'eksik', dsub: 'eksik', dfmt: 'xlsx', dd: 'ALL', dopen: false, aq: '', aDealer: null, kd: 'ALL', kFrom: null, pv: 'year', py: null, pt: 'bar', ptp: 'month', psort: { key: 'rank', dir: 'asc' }, pOpen: {}, pq: '', pqm: 'name', kq: '', qm: 'name', aqm: 'name', kqm: 'name', brand: 'ALL', pk: 'ALL', q: '', view: 'matrix', onlyMiss: false, split: false, openAll: false, stokTab: 'bayi', sort: { bayi: { key: 'default', dir: 'desc' }, model: { key: 'default', dir: 'desc' }, analiz: { key: 'name', dir: 'asc' }, mstok: { key: 't', dir: 'desc' } }, mOpen: false, ef: 'none', eb: 'ALL', eq: '', eqm: 'name', eOpen: false };
+  var S = { bolge: 'ALL', dlim: 'ALL', dq: '', dqm: 'name', dsort: 'name', dlOpen: false, menu: 'eksik', dlRep: 'eksik', dsub: 'eksik', dfmt: 'xlsx', dd: 'ALL', dopen: false, aq: '', aDealer: null, kd: 'ALL', kFrom: null, pv: 'year', py: null, pt: 'bar', cHide: {}, cVal: 'adet', ptp: 'month', psort: { key: 'rank', dir: 'asc' }, pOpen: {}, pq: '', pqm: 'name', kq: '', qm: 'name', aqm: 'name', kqm: 'name', brand: 'ALL', pk: 'ALL', q: '', view: 'matrix', onlyMiss: false, split: false, openAll: false, stokTab: 'bayi', sort: { bayi: { key: 'default', dir: 'desc' }, model: { key: 'default', dir: 'desc' }, analiz: { key: 'name', dir: 'asc' }, mstok: { key: 't', dir: 'desc' } }, mOpen: false, ef: 'none', eb: 'ALL', eq: '', eqm: 'name', eOpen: false };
   var $ = function (id) { return document.getElementById(id); };
   var norm = core.norm;
   var fmt = function (n) { return Number(n).toLocaleString('tr-TR'); };
@@ -3612,7 +3623,7 @@ span.no { margin-right: 5px; }
     var c = [{ k: 'rank', t: 'Türkiye sırası', c: 'no' }, { k: 'name', t: 'Bayi', c: 'l' }];
     ysA.forEach(function (y) { c.push({ k: 'y' + y, t: y + (y === L && dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : ''), c: 'g' + (y === L ? 3 : 2) }); });
     if (P != null && dn < 12) c.push({ k: 'same', t: P + ' aynı dönem' + per, c: 'g2' });
-    c.push({ k: 'diff', t: 'Fark', c: '' }, { k: 'pct', t: 'Değişim', c: '' }, { k: 'succ', t: 'Başarı oranı', c: '' }, { k: 'share', t: 'Türkiye payı', c: '' }, { k: 'best', t: 'En iyi ay', c: '' });
+    c.push({ k: 'diff', t: 'Fark', c: '' }, { k: 'pct', t: 'Değişim', c: '' }, { k: 'succ', t: 'Başarı oranı', c: '' }, { k: 'share', t: 'Türkiye payı', c: '' });
     return c;
   }
   function pfTh(c) {
@@ -3632,7 +3643,7 @@ span.no { margin-right: 5px; }
     });
     h += '</tbody><tfoot><tr><td class="l">Toplam</td>' + ysA.map(function (y) { return '<td class="num g' + (y === o.L ? 3 : 2) + '">' + fmt(o.tot[y]) + '</td>'; }).join('') + (o.P != null ? '<td class="num' + pfPctCls(o.diff) + '">' + pfSigned(o.diff) + '</td><td class="num' + pfPctCls(o.pct) + '">' + pfPct(o.pct) + '</td>' : '') + '</tr></tfoot></table></div>';
     var cats = MONTHS.map(function (m) { return m.slice(0, 3); }), ser = ysA.map(function (y) { return { name: String(y), vals: o.m[y] }; });
-    return h + '<div class="pfdc"><div class="pfcap">Aylık satış · ' + esc(o.d.n) + '</div>' + pfSvg(S.pt, cats, ser, { h: 230 }) + '</div></div></td></tr>';
+    return h + '<div class="pfdc"><div class="pfcap">Aylık satış · ' + esc(o.d.n) + '</div>' + pfSvg(S.pt, cats, chartApply(ser, pfYearsAsc()), { h: 160 }) + '</div></div></td></tr>';
   }
   function pfYearTable(rows) {
     var ysA = pfYearsAsc(), cols = pfCols(ysA), n = cols.length, srt = pfSorted(rows), L = ysA[ysA.length - 1];
@@ -3642,12 +3653,12 @@ span.no { margin-right: 5px; }
       h += '<tr class="prow' + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o) +
         ysA.map(function (y) { return '<td class="num g' + (y === L ? 3 : 2) + '"><b>' + gt(y) + '</b></td>'; }).join('');
       if (cols.some(function (c) { return c.k === 'same'; })) h += '<td class="num g2">' + (o.prevSame == null ? '–' : fmt(o.prevSame)) + '</td>';
-      h += '<td class="num' + pfPctCls(o.diff) + '">' + pfSigned(o.diff) + '</td><td class="num' + pfPctCls(o.pct) + '"><b>' + pfPct(o.pct) + '</b></td><td class="num">' + pfSucc(o) + '</td><td class="num">' + pfShare(o.share) + '</td><td class="num">' + (o.bestV == null ? '–' : MONTHS[o.bestM].slice(0, 3) + ' · ' + fmt(o.bestV)) + '</td></tr>';
+      h += '<td class="num' + pfPctCls(o.diff) + '">' + pfSigned(o.diff) + '</td><td class="num' + pfPctCls(o.pct) + '"><b>' + pfPct(o.pct) + '</b></td><td class="num">' + pfSucc(o) + '</td><td class="num">' + pfShare(o.share) + '</td></tr>';
       if (open) h += pfDetailHtml(o, n);
     });
     var tot = function (y) { return sum(srt.map(function (o) { return o.tot[y] || 0; })); }, ps = srt.reduce(function (a, o) { return a + (o.prevSame || 0); }, 0), cu = tot(L);
     h += '</tbody><tfoot><tr><td class="l" colspan="2">Toplam (' + srt.length + ' bayi)</td>' + ysA.map(function (y) { return '<td class="num g' + (y === L ? 3 : 2) + '">' + fmt(tot(y)) + '</td>'; }).join('') +
-      (cols.some(function (c) { return c.k === 'same'; }) ? '<td class="num g2">' + fmt(ps) + '</td>' : '') + '<td class="num' + pfPctCls(cu - ps) + '">' + pfSigned(ysA.length > 1 ? cu - ps : null) + '</td><td class="num' + pfPctCls(ps > 0 ? cu / ps - 1 : null) + '">' + pfPct(ps > 0 ? cu / ps - 1 : null) + '</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr></tfoot></table></div></div>';
+      (cols.some(function (c) { return c.k === 'same'; }) ? '<td class="num g2">' + fmt(ps) + '</td>' : '') + '<td class="num' + pfPctCls(cu - ps) + '">' + pfSigned(ysA.length > 1 ? cu - ps : null) + '</td><td class="num' + pfPctCls(ps > 0 ? cu / ps - 1 : null) + '">' + pfPct(ps > 0 ? cu / ps - 1 : null) + '</td><td class="num">–</td><td class="num">–</td></tr></tfoot></table></div></div>';
     return h;
   }
   function pfMonthTable(rows) {
@@ -3682,7 +3693,7 @@ span.no { margin-right: 5px; }
     var ns = series.length;
     if (type === 'line') {
       series.forEach(function (sr, si) {
-        var col = PF_COL[si % PF_COL.length], d = '', prev = false;
+        var col = sr.color || PF_COL[si % PF_COL.length], d = '', prev = false;
         sr.vals.forEach(function (v, i) { if (v == null) { prev = false; return; } d += (prev ? 'L' : 'M') + x0(i).toFixed(1) + ' ' + yy(v).toFixed(1) + ' '; prev = true; });
         s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.6" stroke-linejoin="round"/>';
         sr.vals.forEach(function (v, i) { if (v != null) s += '<circle cx="' + x0(i).toFixed(1) + '" cy="' + yy(v).toFixed(1) + '" r="3.4" fill="' + col + '"><title>' + esc(cats[i] + ' · ' + sr.name + ': ' + fmt(v)) + '</title></circle>'; });
@@ -3690,7 +3701,7 @@ span.no { margin-right: 5px; }
     } else {
       var bw = Math.min(30, gw * .78 / ns);
       series.forEach(function (sr, si) {
-        var col = PF_COL[si % PF_COL.length];
+        var col = sr.color || PF_COL[si % PF_COL.length];
         sr.vals.forEach(function (v, i) {
           if (v == null) return;
           var bx = x0(i) - bw * ns / 2 + bw * si, by = yy(v);
@@ -3699,10 +3710,24 @@ span.no { margin-right: 5px; }
         });
       });
     }
-    series.forEach(function (sr, si) { var lx = W - pr - (series.length - si) * 78; s += '<rect x="' + lx + '" y="4" width="11" height="11" rx="2" fill="' + PF_COL[si % PF_COL.length] + '"/><text x="' + (lx + 15) + '" y="14" style="fill:var(--fg,#16202e)">' + esc(sr.name) + '</text>'; });
+    series.forEach(function (sr, si) { var lx = W - pr - (series.length - si) * 78; s += '<rect x="' + lx + '" y="4" width="11" height="11" rx="2" fill="' + (sr.color || PF_COL[si % PF_COL.length]) + '"/><text x="' + (lx + 15) + '" y="14" style="fill:var(--fg,#16202e)">' + esc(sr.name) + '</text>'; });
     return s + '</svg>';
   }
   var PF_TOPICS = { month: 'Aylık toplam satış', top: 'En çok satan 15 bayi', pl: 'Plasiyer bazında', il: 'İl bazında (ilk 12)', bolge: 'Bölge rengi' };
+  function chartApply(ser, ysAfull) {
+    return ser.filter(function (sx) { var y = parseInt(sx.name, 10); return isNaN(y) || !S.cHide[y]; }).map(function (sx) {
+      var y = parseInt(sx.name, 10), vals = sx.vals, nm = sx.name;
+      if (S.cVal === 'oran') { var tt = sum(vals.map(function (v) { return v || 0; })); vals = vals.map(function (v) { return v == null ? null : (tt > 0 ? Math.round(v / tt * 1000) / 10 : 0); }); nm = sx.name + ' %'; }
+      var ci = isNaN(y) ? -1 : ysAfull.indexOf(y);
+      return { name: nm, vals: vals, color: ci >= 0 ? PF_COL[ci % PF_COL.length] : sx.color };
+    });
+  }
+  function chartBar(ysAfull) {
+    if (STATIC) return '';
+    var sg = function (key, cur, opts) { return '<div class="seg sm" data-chseg="' + key + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o[0] + '" aria-pressed="' + (cur === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
+    var chips = ysAfull.map(function (y) { return '<button type="button" class="ychip' + (S.cHide[y] ? ' off' : '') + '" data-chyear="' + y + '" aria-pressed="' + (!S.cHide[y]) + '">' + y + '</button>'; }).join('');
+    return '<div class="chbar">' + sg('type', S.pt, [['bar', 'Çubuk'], ['line', 'Çizgi']]) + '<span class="chsep"></span><span class="chlab">Yıllar</span>' + chips + '<span class="chsep"></span><span class="chlab">Değer</span>' + sg('val', S.cVal, [['adet', 'Adet'], ['oran', 'Oran %']]) + '</div>';
+  }
   function pfChartData(rows) {
     var ysA = pfYearsAsc(), tp = S.ptp, cats, ser;
     var grp = function (keyf, lim, lab) {
@@ -3725,7 +3750,7 @@ span.no { margin-right: 5px; }
   function pfChartHtml(rows) {
     var c = pfChartData(rows);
     if (!c.cats.length) return '';
-    return '<div class="panel pfchart"><h3 class="rh3">' + esc(PF_TOPICS[S.ptp]) + ' · ' + esc(brandTxt()) + '</h3>' + pfSvg(S.pt, c.cats, c.ser, { rot: c.rot }) + '</div>';
+    return '<div class="panel pfchart"><h3 class="rh3">' + esc(PF_TOPICS[S.ptp]) + ' · ' + esc(brandTxt()) + '</h3>' + chartBar(pfYearsAsc()) + pfSvg(S.pt, c.cats, chartApply(c.ser, pfYearsAsc()), { rot: c.rot, h: 200 }) + '</div>';
   }
   function pfBoxes(rows) {
     var ysA = pfYearsAsc(), L = ysA[ysA.length - 1], P = ysA.length > 1 ? ysA[ysA.length - 2] : null, has = rows.filter(function (o) { return o.has; });
@@ -3753,7 +3778,7 @@ span.no { margin-right: 5px; }
   function pfSyncCtl() {
     var set = function (id, v) { Array.prototype.forEach.call($(id).children, function (b) { b.setAttribute('aria-pressed', b.dataset.v === String(v) ? 'true' : 'false'); }); };
     var ys = pfYearsAsc(); $('pfYearSeg').innerHTML = ys.slice().reverse().map(function (y) { return '<button type="button" data-v="' + y + '" aria-pressed="false">' + y + '</button>'; }).join('');
-    set('pfViewSeg', S.pv); set('pfYearSeg', pfYear()); set('pfTypeSeg', S.pt); $('pfTopic').value = S.ptp; $('pfYearField').hidden = S.pv !== 'month';
+    set('pfViewSeg', S.pv); set('pfYearSeg', pfYear()); $('pfTopic').value = S.ptp; $('pfYearField').hidden = S.pv !== 'month';
   }
   function renderPf() {
     CTX = 'perf'; pfSyncCtl();
@@ -3781,9 +3806,9 @@ span.no { margin-right: 5px; }
     } else {
       var cols = pfCols(ysA), hasSame = cols.some(function (c) { return c.k === 'same'; });
       head = [cols.map(function (c) { return c.t; })];
-      body = rows.map(function (o) { var r = [o.rank == null ? '–' : String(o.rank), o.d.n + ' · ' + o.d.s]; ysA.forEach(function (yv) { r.push(o.tot[yv] == null ? '–' : fmt(o.tot[yv])); }); if (hasSame) r.push(o.prevSame == null ? '–' : fmt(o.prevSame)); r.push(pfSigned(o.diff), pfPct(o.pct), pfSuccTxt(o), pfShare(o.share), o.bestV == null ? '–' : MONTHS[o.bestM].slice(0, 3) + ' · ' + fmt(o.bestV)); return r; });
+      body = rows.map(function (o) { var r = [o.rank == null ? '–' : String(o.rank), o.d.n + ' · ' + o.d.s]; ysA.forEach(function (yv) { r.push(o.tot[yv] == null ? '–' : fmt(o.tot[yv])); }); if (hasSame) r.push(o.prevSame == null ? '–' : fmt(o.prevSame)); r.push(pfSigned(o.diff), pfPct(o.pct), pfSuccTxt(o), pfShare(o.share)); return r; });
       var ps = rows.reduce(function (a, o) { return a + (o.prevSame || 0); }, 0), cu = sum(rows.map(function (o) { return o.cur || 0; }));
-      foot = [['', 'Toplam (' + rows.length + ' bayi)'].concat(ysA.map(function (yv) { return fmt(sum(rows.map(function (o) { return o.tot[yv] || 0; }))); })).concat(hasSame ? [fmt(ps)] : []).concat([pfSigned(cu - ps), pfPct(ps > 0 ? cu / ps - 1 : null), '–', '–', '–'])];
+      foot = [['', 'Toplam (' + rows.length + ' bayi)'].concat(ysA.map(function (yv) { return fmt(sum(rows.map(function (o) { return o.tot[yv] || 0; }))); })).concat(hasSame ? [fmt(ps)] : []).concat([pfSigned(cu - ps), pfPct(ps > 0 ? cu / ps - 1 : null), '–', '–'])];
       cs[0] = { cellWidth: 12 }; cs[1] = { halign: 'left', cellWidth: 60 };
     }
     var succIdx = S.pv === 'month' ? -1 : pfCols(ysA).map(function (c) { return c.k; }).indexOf('succ');
@@ -3847,7 +3872,7 @@ span.no { margin-right: 5px; }
       { g: 1, t: 'En iyi ay · ' + L, r: [[a.bestM >= 0 ? MONTHS[a.bestM] : '–', a.bestV == null ? '–' : fmt(a.bestV) + ' adet', 1]] }
     ];
     var cats = MONTHS.map(function (m) { return m.slice(0, 3); }), ser = ysA.map(function (y) { return { name: String(y), vals: a.m[y] }; });
-    return '<h3 class="rh3">Satış başarısı</h3>' + summaryHtml(boxes) + '<div class="panel pfchart">' + pfSvg('bar', cats, ser, { h: 230 }) + '</div>';
+    return '<h3 class="rh3">Satış başarısı</h3>' + summaryHtml(boxes) + '<div class="panel pfchart pfchart-k">' + chartBar(ysA) + pfSvg(S.pt, cats, chartApply(ser, ysA), { h: 180 }) + '</div>';
   }
 
   function mstokData() {
@@ -4074,7 +4099,14 @@ span.no { margin-right: 5px; }
   [['efSeg', 'ef'], ['ebSeg', 'eb']].forEach(function (a) {
     $(a[0]).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S[a[1]] = b.dataset.v; renderEk(); });
   });
-  seg('pfViewSeg', 'pv'); seg('pfTypeSeg', 'pt');
+  seg('pfViewSeg', 'pv');
+  document.addEventListener('click', function (e) {
+    var sg = e.target.closest ? e.target.closest('[data-chseg] button') : null, yc = e.target.closest ? e.target.closest('[data-chyear]') : null;
+    if (!sg && !yc) return;
+    if (sg) { var k = sg.closest('[data-chseg]').dataset.chseg; if (k === 'type') S.pt = sg.dataset.v; else S.cVal = sg.dataset.v; }
+    else { var y = +yc.dataset.chyear; if (S.cHide[y]) delete S.cHide[y]; else { if (pfYearsAsc().filter(function (yy) { return !S.cHide[yy]; }).length <= 1) return; S.cHide[y] = 1; } }
+    if (S.menu === 'perf') renderPf(); else if (S.menu === 'karne') renderKarne();
+  });
   $('pfYearSeg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; S.py = +b.dataset.v; renderPf(); });
   $('pfTopic').addEventListener('change', function (e) { S.ptp = e.target.value; renderPf(); });
   var pqt; $('pq').addEventListener('input', function (e) { clearTimeout(pqt); pqt = setTimeout(function () { S.pq = e.target.value; renderPf(); }, 120); });
