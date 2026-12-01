@@ -4149,26 +4149,49 @@ span.no { margin-right: 5px; }
     if (b.dataset.eexp) { ekExport(b.dataset.eexp); return; }
     S.eOpen = !S.eOpen; renderEk();
   });
-  $('selKarne').addEventListener('change', function (e) { S.kFrom = null; S.kd = e.target.value; renderKarne(); });
+  $('selKarne').addEventListener('change', function (e) { S.kFrom = null; S.kd = e.target.value; renderKarne(); histSync(); });
   var kqt; $('kq').addEventListener('input', function (e) { clearTimeout(kqt); kqt = setTimeout(function () { S.kq = e.target.value; renderKarne(); }, 120); });
   $('karneBody').addEventListener('click', function (e) {
     var b = e.target.closest('[data-kdealer],[data-kback],[data-kexp]');
     if (!b) return;
     if (b.dataset.kexp) { karneExport(b.dataset.kexp); return; }
-    if (b.dataset.kdealer) { S.kFrom = null; S.kd = b.dataset.kdealer; renderKarne(); window.scrollTo(0, 0); return; }
+    if (b.dataset.kdealer) { S.kFrom = null; S.kd = b.dataset.kdealer; renderKarne(); histSync(); window.scrollTo(0, 0); return; }
     if (b.dataset.kback) {
       if (S.kFrom) { var f = S.kFrom; S.kFrom = null; S.kd = 'ALL'; S.menu = f.m; render(); window.scrollTo(0, f.y || 0); return; }
-      S.kd = 'ALL'; renderKarne(); window.scrollTo(0, 0);
+      S.kd = 'ALL'; renderKarne(); histSync(); window.scrollTo(0, 0);
     }
   });
   $('analizBody').addEventListener('click', function (e) {
     var b = e.target.closest('[data-sort],[data-adealer],[data-aback],[data-aexp]');
     if (!b) return;
     if (b.dataset.aexp) { analizExport(b.dataset.aexp); return; }
-    if (b.dataset.adealer) { S.aDealer = b.dataset.adealer; renderAnaliz(); window.scrollTo(0, 0); return; }
-    if (b.dataset.aback) { S.aDealer = null; renderAnaliz(); window.scrollTo(0, 0); return; }
+    if (b.dataset.adealer) { S.aDealer = b.dataset.adealer; renderAnaliz(); histSync(); window.scrollTo(0, 0); return; }
+    if (b.dataset.aback) { S.aDealer = null; renderAnaliz(); histSync(); window.scrollTo(0, 0); return; }
     applySort(b.dataset.sort); renderAnaliz();
   });
+
+  /* ---------- tarayıcı geri tuşu (geçmiş) ---------- */
+  var _hist = { sig: null, applying: false };
+  function navState() { return { menu: S.menu, kd: S.kd, aDealer: S.aDealer, kFrom: S.kFrom }; }
+  function navSig() { return S.menu + '|' + S.kd + '|' + (S.aDealer || ''); }
+  function histSync() {
+    if (_hist.applying) return;
+    var sig = navSig();
+    if (sig === _hist.sig) return;
+    try { if (_hist.sig === null) history.replaceState(navState(), ''); else history.pushState(navState(), ''); } catch (e) {}
+    _hist.sig = sig;
+  }
+  function histApply(st) {
+    _hist.applying = true;
+    st = st || {};
+    S.menu = st.menu || 'eksik'; S.kd = st.kd || 'ALL'; S.aDealer = (st.aDealer != null ? st.aDealer : null); S.kFrom = st.kFrom || null;
+    _hist.sig = navSig();
+    try { render(); } finally { _hist.applying = false; }
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('popstate', function (e) { histApply(e.state); });
+  var _renderOrig = render;
+  render = function () { _renderOrig.apply(this, arguments); histSync(); };
 
   /* ---------- başlangıç ---------- */
   $('topbar').innerHTML = topHtml('Bayi Model Stok Raporu', 'Veri yükleniyor…', 'asof');
