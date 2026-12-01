@@ -3623,7 +3623,8 @@ span.no { margin-right: 5px; }
     var c = [{ k: 'rank', t: 'Türkiye sırası', c: 'no' }, { k: 'name', t: 'Bayi', c: 'l' }];
     ysA.forEach(function (y) { c.push({ k: 'y' + y, t: y + (y === L && dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : ''), c: 'g' + (y === L ? 3 : 2) }); });
     if (P != null && dn < 12) c.push({ k: 'same', t: P + ' aynı dönem' + per, c: 'g2' });
-    c.push({ k: 'diff', t: 'Fark', c: '' }, { k: 'pct', t: 'Değişim', c: '' }, { k: 'succ', t: 'Başarı oranı', c: '' }, { k: 'share', t: 'Türkiye payı', c: '' });
+    var diffT = P != null ? 'Fark (' + L + ' - ' + P + (dn < 12 ? ' aynı dönem' : '') + ')' : 'Fark';
+    c.push({ k: 'diff', t: diffT, c: '' }, { k: 'pct', t: 'Değişim', c: '' }, { k: 'succ', t: 'Başarı oranı', c: '' }, { k: 'share', t: 'Türkiye payı', c: '' });
     return c;
   }
   function pfTh(c) {
@@ -3828,7 +3829,7 @@ span.no { margin-right: 5px; }
     [['Rapor', PF_TITLE], ['Süzgeç', pfInfo()], ['Bayi sayısı', rows.length], ['Karşılaştırma', L + ' yılı tamamlanmadığı için ' + (L - 1) + ' yılının aynı dönemiyle'], ['Türkiye sırası', L + ' satış adedine göre, tüm bayiler arasında'], ['Güncel veri girişi', dataStamp(ds.asOf)]].forEach(function (r) { w1.addRow(r); });
     widths(w1, [26, 90]);
     var w2 = wb.addWorksheet('Yıla göre'), cols = pfCols(ysA), hasSame = cols.some(function (c) { return c.k === 'same'; });
-    w2.addRow(['Türkiye sırası', 'Plasiyer', 'Bayi kodu', 'Bayi Adı', 'Şehir', 'DBS limiti'].concat(ysA.map(function (yv) { return yv + ' satış'; })).concat(hasSame ? [(L - 1) + ' aynı dönem'] : []).concat(['Fark', 'Değişim (%)', 'Başarı oranı (Tr=100)', 'Başarı', 'Aylık ortalama', 'Türkiye payı (%)', 'En iyi ay', 'En iyi ay adedi']));
+    w2.addRow(['Türkiye sırası', 'Plasiyer', 'Bayi kodu', 'Bayi Adı', 'Şehir', 'DBS limiti'].concat(ysA.map(function (yv) { return yv + ' satış'; })).concat(hasSame ? [(L - 1) + ' aynı dönem'] : []).concat(['Fark (' + L + ' - ' + (L - 1) + ' aynı dönem)', 'Değişim (%)', 'Başarı oranı (Tr=100)', 'Başarı', 'Aylık ortalama', 'Türkiye payı (%)', 'En iyi ay', 'En iyi ay adedi']));
     rows.forEach(function (o) { w2.addRow([o.rank == null ? '' : o.rank, o.d.pk + ' ' + o.d.pl, o.d.c, o.d.n, o.d.s, LIM_L[limState(o.d)]].concat(ysA.map(function (yv) { return o.tot[yv] == null ? '' : o.tot[yv]; })).concat(hasSame ? [o.prevSame == null ? '' : o.prevSame] : []).concat([o.diff == null ? '' : o.diff, o.pct == null ? '' : Math.round(o.pct * 1000) / 10, o.succRel == null || o.succRel === Infinity ? '' : Math.round(o.succRel * 100), o.succ == null ? '' : (o.succ ? 'Başarılı' : 'Başarısız'), o.avg == null ? '' : Math.round(o.avg * 10) / 10, o.share == null ? '' : Math.round(o.share * 1000) / 10, o.bestM < 0 ? '' : MONTHS[o.bestM], o.bestV == null ? '' : o.bestV])); });
     widths(w2, [10, 26, 12, 36, 14, 15].concat(ysA.map(function () { return 14; })).concat(hasSame ? [16] : []).concat([10, 12, 16, 12, 14, 14, 12, 12])); w2.views = [{ state: 'frozen', ySplit: 1, xSplit: 4 }]; w2.autoFilter = { from: 'A1', to: { row: 1, column: 6 + ysA.length + (hasSame ? 1 : 0) + 8 } };
     var w3 = wb.addWorksheet('Aylara göre');
