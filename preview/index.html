@@ -2370,6 +2370,7 @@ span.no { margin-right: 5px; }
     return o;
   }
   function dv(v) { return v == null ? '–' : fmt(Math.round(v)); }
+  function bval(d) { return d && d.bank != null ? d.bank : 0; }
   var DBN = [0, 1, 2, 3, 4, 5];
   function dbCells(r) { return DBN.map(function (i) { var v = r['d' + i]; return '<td class="num g4' + (i === 5 && v != null && v < 0 ? ' redn' : '') + '">' + (i === 4 ? '<b>' + dv(v) + '</b>' : dv(v)) + '</td>'; }).join(''); }
   function dbSums(rows) { return DBN.map(function (i) { return dsum(rows, 'd' + i); }); }
@@ -3476,7 +3477,7 @@ span.no { margin-right: 5px; }
     var b = [
       { g: 1, t: 'Bayi sayısı', r: [['Bayi', fmt(rows.length), 1]] },
       { g: 4, t: 'DBS limiti', r: [['Limit açık', fmt(c('A'))], ['Limit kapalı', fmt(c('K'))]].concat(u ? [['Bilgi yok', fmt(u)]] : []).concat([['Toplam', fmt(rows.length), 1]]) },
-      { g: 4, t: 'DBS (TL)', r: [['Tanımlı DBS', dv(dsum(rows, 'd0'))], ['DBS Limit', dv(dsum(rows, 'd1'))], ['Toplam KDV Dahil', dv(dsum(rows, 'd4'))]] }
+      { g: 4, t: 'DBS (TL)', r: [['Tanımlı DBS', dv(dsum(rows, 'd0'))], ['DBS Limit', dv(dsum(rows, 'd1'))], ['Toplam KDV Dahil', dv(dsum(rows, 'd4'))], ['Bankaya borç', dv(sum(rows.map(function (r) { return bval(r.d); })))]] }
     ];
     return b;
   }
@@ -3484,7 +3485,7 @@ span.no { margin-right: 5px; }
   function dlMt(lab, val, cls) { return '<span class="dlmt' + (cls ? ' ' + cls : '') + '"><i>' + esc(lab) + '</i><b>' + val + '</b></span>'; }
   function dlItem(r, n) {
     var d = r.d, ys = SY(), neg = r.d5 != null && r.d5 < 0;
-    var m = dlMt('Tanımlı DBS', esc(dv(r.d0))) + dlMt('DBS Limit', esc(dv(r.d1))) + dlMt('Toplam KDV Dahil', esc(dv(r.d4))) + dlMt('Fark', esc(dv(r.d5)), neg ? 'neg' : '') +
+    var m = dlMt('Tanımlı DBS', esc(dv(r.d0))) + dlMt('DBS Limit', esc(dv(r.d1))) + dlMt('Toplam KDV Dahil', esc(dv(r.d4))) + dlMt('Fark', esc(dv(r.d5)), neg ? 'neg' : '') + dlMt('Bankaya borç', esc(dv(bval(d))), (d.bank != null && d.bank < 0) ? 'neg' : '') +
       dlMt('Faturalı stok', esc(fmt(r.f)), 'st') + dlMt('Konsinye', esc(fmt(r.k)), 'st') + dlMt('Toplam stok', esc(fmt(r.t)), 'st') +
       ys.map(function (y, i) { return dlMt(dlSalesLab(i), r['st' + i] == null ? '–' : esc(fmt(r['st' + i])), 'sl'); }).join('');
     return '<details class="sd"' + (S.dlOpen ? ' open' : '') + '><summary><div class="dlrow"><span class="nm"><b><span class="no">' + n + '.</span>' + esc(d.n) + '</b><small>' + esc(STATIC ? cityPl(d) : d.s + ' · ' + d.pl) + '</small></span>' + limChip(d) + '<span class="dlm">' + m + '</span></div></summary><div class="sdb dlx">' + analizDetailHtml(d) + '</div></details>';
@@ -3521,23 +3522,24 @@ span.no { margin-right: 5px; }
     y = pdfBoxes(doc, y, dlBoxes(rows), 1);
     y = pdfBoxes(doc, y, summaryBoxes(rows), 1);
     var cn = function (txt, g) { return { content: txt, styles: { halign: 'center', fontStyle: 'bold', textColor: g === 'A' ? [27, 94, 47] : g === 'K' ? [198, 47, 36] : GREY } }; };
-    var head = ['No', 'Bayi Adı', 'DBS limiti', 'Tanımlı DBS', 'DBS Limit', 'Bayiye Faturalı', 'Konsinye', 'Toplam KDV Dahil', 'Fark', 'Faturalı stok', 'Konsinye stok', 'Toplam stok'].concat(ys.map(function (yy, i) { return dlSalesLab(i); }));
-    var hd = head.map(function (x, i) { return i >= 9 && i <= 11 ? gHead(x, 1) : i >= 3 && i <= 8 ? gHead(x, 4) : i >= 12 ? gHead(x, gOf(i - 12)) : { content: x, styles: { fillColor: HDR, textColor: [255, 255, 255], halign: 'center' } }; });
+    var head = ['No', 'Bayi Adı', 'DBS limiti', 'Tanımlı DBS', 'DBS Limit', 'Bayiye Faturalı', 'Konsinye', 'Toplam KDV Dahil', 'Fark', 'Bankaya Borç', 'Faturalı stok', 'Konsinye stok', 'Toplam stok'].concat(ys.map(function (yy, i) { return dlSalesLab(i); }));
+    var hd = head.map(function (x, i) { return i >= 10 && i <= 12 ? gHead(x, 1) : i >= 3 && i <= 9 ? gHead(x, 4) : i >= 13 ? gHead(x, gOf(i - 13)) : { content: x, styles: { fillColor: HDR, textColor: [255, 255, 255], halign: 'center' } }; });
     var body = rows.map(function (r, ri) {
       ZODD = ri % 2 === 1;
       var s = limState(r.d), neg = r.d5 != null && r.d5 < 0;
       var line = [{ content: String(ri + 1), styles: { halign: 'center' } }, { content: r.d.n + ', ' + r.d.s + ', ' + r.d.pl, styles: { halign: 'left' } }, cn(LIM_L[s].replace('Limit ', ''), s)];
       [0, 1, 2, 3, 4, 5].forEach(function (i) { var c = gCell(dv(r['d' + i]), 4, i === 4); if (i === 5 && neg) c.styles.textColor = [198, 47, 36]; line.push(c); });
+      var bc = gCell(dv(bval(r.d)), 4); if (r.d.bank != null && r.d.bank < 0) bc.styles.textColor = [198, 47, 36]; line.push(bc);
       line.push(gCell(fmt(r.f), 1), gCell(fmt(r.k), 1), gCell(fmt(r.t), 1, true));
       ys.forEach(function (yy, i) { line.push(gCell(nn(r['st' + i]), gOf(i), true)); });
       return line;
     });
     ZODD = false;
-    var ft = [{ content: 'Genel toplam (' + rows.length + ' bayi)', colSpan: 3, styles: { halign: 'left' } }].concat(dbSums(rows).map(function (v) { return dv(v); })).concat([fmt(sum(rows.map(function (r) { return r.f; }))), fmt(sum(rows.map(function (r) { return r.k; }))), fmt(sum(rows.map(function (r) { return r.t; })))]).concat(ys.map(function (yy, i) { return nn(sAll(rows, i)); }));
+    var ft = [{ content: 'Genel toplam (' + rows.length + ' bayi)', colSpan: 3, styles: { halign: 'left' } }].concat(dbSums(rows).map(function (v) { return dv(v); })).concat([dv(sum(rows.map(function (r) { return bval(r.d); })))]).concat([fmt(sum(rows.map(function (r) { return r.f; }))), fmt(sum(rows.map(function (r) { return r.k; }))), fmt(sum(rows.map(function (r) { return r.t; })))]).concat(ys.map(function (yy, i) { return nn(sAll(rows, i)); }));
     ft = ft.map(function (c) { return typeof c === 'object' ? c : { content: c, styles: { halign: 'center' } }; });
     var cs = { 0: { cellWidth: 8, halign: 'center' }, 1: { halign: 'left' }, 2: { cellWidth: 14 } };
-    [18, 18, 19, 17, 20, 18, 12, 12, 12].forEach(function (w, i) { cs[3 + i] = { cellWidth: w, halign: 'center' }; });
-    ys.forEach(function (yy, i) { cs[12 + i] = { cellWidth: 17, halign: 'center' }; });
+    [18, 18, 19, 17, 20, 18, 18, 12, 12, 12].forEach(function (w, i) { cs[3 + i] = { cellWidth: w, halign: 'center' }; });
+    ys.forEach(function (yy, i) { cs[13 + i] = { cellWidth: 17, halign: 'center' }; });
     if (!rows.length) { doc.setFont('Inter', 'normal'); doc.setFontSize(11); tc(doc, GREY); doc.text('Bu süzgeçle listelenecek bayi yok.', 14, y + 6); }
     else doc.autoTable({
       startY: y, head: [hd], body: body, foot: [ft], showFoot: 'lastPage', theme: 'grid', margin: { top: 22, bottom: 14, left: 14, right: 14 }, rowPageBreak: 'avoid',
@@ -3557,9 +3559,9 @@ span.no { margin-right: 5px; }
       ['Toplam Tanımlı DBS (TL)', dsum(rows, 'd0')], ['Toplam DBS Limit (TL)', dsum(rows, 'd1')], ['Toplam KDV Dahil (TL)', dsum(rows, 'd4')], ['Güncel veri girişi', dataStamp(ds.asOf)]].forEach(function (r) { w1.addRow(r); });
     widths(w1, [34, 90]);
     var wl = wb.addWorksheet('DBS Limitleri');
-    wl.addRow(['Plasiyer', 'Bayi kodu', 'Bayi Adı', 'Şehir', 'DBS limiti', 'Tanımlı DBS (TL)', 'DBS Limit (TL)', 'Bayiye Faturalı (TL)', 'Konsinye (TL)', 'Toplam KDV Dahil (TL)', 'Fark (TL)', 'Faturalı stok (adet)', 'Konsinye stok (adet)', 'Toplam stok (adet)'].concat(ys.map(function (y, i) { return dlSalesLab(i) + ' (adet)'; })));
-    rows.forEach(function (r) { wl.addRow([r.d.pk + ' ' + r.d.pl, r.d.c, r.d.n, r.d.s, LIM_L[limState(r.d)], r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, r.f, r.k, r.t].concat(ys.map(function (y, i) { return r['st' + i] == null ? '' : r['st' + i]; }))); });
-    widths(wl, [26, 12, 34, 14, 17, 17, 17, 17, 17, 19, 17, 14, 14, 14].concat(ys.map(function () { return 18; }))); wl.views = [{ state: 'frozen', ySplit: 1 }]; wl.autoFilter = { from: 'A1', to: { row: 1, column: 14 + ys.length } };
+    wl.addRow(['Plasiyer', 'Bayi kodu', 'Bayi Adı', 'Şehir', 'DBS limiti', 'Tanımlı DBS (TL)', 'DBS Limit (TL)', 'Bayiye Faturalı (TL)', 'Konsinye (TL)', 'Toplam KDV Dahil (TL)', 'Fark (TL)', 'Bankaya Borç (TL)', 'Faturalı stok (adet)', 'Konsinye stok (adet)', 'Toplam stok (adet)'].concat(ys.map(function (y, i) { return dlSalesLab(i) + ' (adet)'; })));
+    rows.forEach(function (r) { wl.addRow([r.d.pk + ' ' + r.d.pl, r.d.c, r.d.n, r.d.s, LIM_L[limState(r.d)], r.d0, r.d1, r.d2, r.d3, r.d4, r.d5, bval(r.d), r.f, r.k, r.t].concat(ys.map(function (y, i) { return r['st' + i] == null ? '' : r['st' + i]; }))); });
+    widths(wl, [26, 12, 34, 14, 17, 17, 17, 17, 17, 19, 17, 17, 14, 14, 14].concat(ys.map(function () { return 18; }))); wl.views = [{ state: 'frozen', ySplit: 1 }]; wl.autoFilter = { from: 'A1', to: { row: 1, column: 15 + ys.length } };
     var wm = wb.addWorksheet('Model Stokları');
     wm.addRow(['Bayi Adı', 'İl', 'DBS limiti', 'Marka', 'Model', 'Faturalı', 'Konsinye', 'Toplam']);
     rows.forEach(function (r) { detailModels(r.d).forEach(function (x) { wm.addRow([r.d.n, r.d.s, LIM_L[limState(r.d)], bname(ds.models[x.i].b), ds.models[x.i].n, x.f, x.k, x.t]); }); });
