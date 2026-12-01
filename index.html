@@ -2709,25 +2709,25 @@ span.no { margin-right: 5px; }
   function gHead(txt, g, extra) { return Object.assign({ content: txt, styles: { fillColor: GC[g], textColor: [255, 255, 255], halign: 'center' } }, extra || {}); }
   function gCell(txt, g, bold) { return { content: txt, styles: { fillColor: (ZODD ? GT2 : GT)[g], fontStyle: bold ? 'bold' : 'normal', halign: 'center' } }; }
 
-  function pdfPerfStrip(doc, y, d) {
+  function pdfPerfTable(doc, y, d) {
     var a = hasAnySales() ? pfAll('ALL').map[d.c] : null;
     if (!a || !a.has) return y;
-    var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '', W = doc.internal.pageSize.getWidth();
-    var x = 14, w = W - 28, h = 14;
-    doc.setFillColor(247, 249, 252); doc.setDrawColor(210, 216, 226); doc.setLineWidth(.3); doc.roundedRect(x, y, w, h, 1.5, 1.5, 'FD');
-    doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]); doc.rect(x + .3, y, 1.4, h, 'F');
-    doc.setFont('Inter', 'bold'); doc.setFontSize(8.5); tc(doc, NAVY); doc.text('Satış başarısı', x + 5, y + 4.4);
-    var p1 = ['Türkiye sırası: ' + pfRankTxt(a)];
-    if (b && b.has) p1.push('Bajaj: ' + pfRankTxt(b));
-    if (k && k.has) p1.push('Kanuni: ' + pfRankTxt(k));
-    p1.push(L + ' satış' + per + ': ' + fmt(a.cur), 'Türkiye payı: ' + pfShare(a.share));
-    var p2 = [];
-    if (P != null) p2.push(P + ' aynı dönem: ' + fmt(a.prevSame), 'Fark: ' + pfSigned(a.diff), 'Başarı oranı: ' + pfRateTxt(a) + ' (' + pfTierW(a) + ')');
-    p2.push('En iyi ay: ' + (a.bestM >= 0 ? MONTHS[a.bestM] + ' ' + fmt(a.bestV) + ' adet' : '–'));
-    doc.setFont('Inter', 'normal'); doc.setFontSize(8); tc(doc, INK);
-    doc.text(p1.join('     ·     '), x + 5, y + 8.6);
-    doc.text(p2.join('     ·     '), x + 5, y + 12.3);
-    return y + h + 3.5;
+    var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '', W = doc.internal.pageSize.getWidth(), tier = pfTier(a);
+    doc.setFont('Inter', 'bold'); doc.setFontSize(10); tc(doc, NAVY); doc.text('Satış başarısı', 14, y + 3.4); y += 5.2;
+    var head = ['Türkiye sırası', 'Bajaj sırası', 'Kanuni sırası', L + ' satış' + per, 'Türkiye payı', (P != null ? P + ' aynı dönem' : 'Önceki yıl'), 'Fark', 'Başarı oranı', 'Durum', 'En iyi ay'];
+    var row = [pfRankTxt(a), b && b.has ? pfRankTxt(b) : '–', k && k.has ? pfRankTxt(k) : '–', fmt(a.cur), pfShare(a.share), P != null ? fmt(a.prevSame) : '–', P != null ? pfSigned(a.diff) : '–', pfRateTxt(a), pfTierW(a), a.bestM >= 0 ? MONTHS[a.bestM].slice(0, 3) + ' ' + fmt(a.bestV) : '–'];
+    doc.autoTable({
+      startY: y, head: [head], body: [row], theme: 'grid', margin: { left: 14, right: 14 }, tableWidth: W - 28,
+      styles: { font: 'Inter', fontSize: 7.6, cellPadding: 1.3, textColor: INK, lineColor: LINEC, lineWidth: .2, halign: 'center', valign: 'middle' },
+      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 6.6, halign: 'center', valign: 'middle', cellPadding: 1 },
+      bodyStyles: { fontStyle: 'bold' },
+      didParseCell: function (dc) { if (dc.section === 'body' && (dc.column.index === 7 || dc.column.index === 8)) { dc.cell.styles.textColor = tier === 'up' ? [27, 94, 47] : tier === 'mid' ? [31, 111, 214] : [198, 47, 36]; } }
+    });
+    y = doc.lastAutoTable.finalY + 2.2;
+    doc.setFont('Inter', 'normal'); doc.setFontSize(6.6); tc(doc, GREY);
+    var note = 'Türkiye sırası = tüm bayiler arasında ' + L + ' satış adedine göre.  Başarı oranı = ' + L + ' Oca–Kas / ' + (L - 1) + ' aynı dönem (%100 = geçen yılla aynı).  Durum: büyüyen (artış), benzer düzey (en çok %20 düşük) veya geriledi.';
+    var nl = doc.splitTextToSize(note, W - 28); doc.text(nl, 14, y + 2.4);
+    return y + nl.length * 2.9 + 3.5;
   }
   function pdfDealerPage(doc, d, first) {
     if (!first) doc.addPage();
@@ -2744,7 +2744,7 @@ span.no { margin-right: 5px; }
     }
     doc.setFont('Inter', 'normal'); doc.setFontSize(9); tc(doc, GREY); doc.text(d.s + ' · ' + d.c + ' · ' + d.pk + ' · ' + d.pl, W - 14, y, { align: 'right' }); y += 5;
     y = pdfBoxes(doc, y, summaryBoxes([row]));
-    if (CTX === 'karne') y = pdfPerfStrip(doc, y, d);
+    if (CTX === 'karne') y = pdfPerfTable(doc, y, d);
     var top = y;
     /* sol: model detayları */
     var wl = 122, y1 = pdfH(doc, top + 2, 'Model detayları');
@@ -2757,7 +2757,7 @@ span.no { margin-right: 5px; }
         startY: y1, head: [['No', 'Marka', 'Model'].concat(sp ? ['Faturalı', 'Konsinye'] : []).concat(['Toplam'])], body: body,
         foot: [['', 'Genel toplam', ''].concat(sp ? [fmt(f), fmt(k)] : []).concat([fmt(t)]).map(function (x, i) { return { content: x, styles: { halign: i < 3 ? 'left' : 'center' } }; })], showFoot: 'lastPage', theme: 'grid',
         margin: { top: 22, bottom: 14, left: 14, right: W - 14 - wl }, tableWidth: wl, rowPageBreak: 'avoid',
-        styles: { font: 'Inter', fontSize: 7, cellPadding: 0.7, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
+        styles: { font: 'Inter', fontSize: 6.6, cellPadding: 0.6, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
         headStyles: { fillColor: GC[1], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' },
         alternateRowStyles: { fillColor: ZEBRA }, columnStyles: cs
       });
@@ -2788,7 +2788,7 @@ span.no { margin-right: 5px; }
     doc.autoTable({
       startY: top + 5, head: heads, body: mb, foot: [ft], showFoot: 'lastPage', theme: 'grid',
       margin: { top: 22, bottom: 14, left: xr, right: 14 }, tableWidth: wr, rowPageBreak: 'avoid',
-      styles: { font: 'Inter', fontSize: 7, cellPadding: 0.7, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
+      styles: { font: 'Inter', fontSize: 6.6, cellPadding: 0.6, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
       headStyles: { fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' }, alternateRowStyles: { fillColor: ZEBRA },
       columnStyles: { 0: { cellWidth: 20, halign: 'left' } }
     });
