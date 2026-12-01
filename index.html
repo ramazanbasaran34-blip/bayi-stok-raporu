@@ -797,6 +797,16 @@ span.no { margin-right: 5px; }
   .pfchart .rh3 { margin: 0 0 4px; }
 }
 @media screen and (max-width: 760px) { .pfdx { grid-template-columns: 1fr; } }
+
+@media screen {
+  .rt.pf td.pfnm { white-space: nowrap; font-weight: 600; }
+  .rt.pf td.pfnm .il { color: var(--fg-2); font-weight: 400; font-size: 12.5px; margin-left: 7px; }
+  .rt.pf td.pfnm .lnk { font-weight: 600; }
+  .rt.pf .sc { font-weight: 700; white-space: nowrap; }
+  .rt.pf .sc.ok { color: #1b7f46; }
+  .rt.pf .sc.no { color: #c62f24; }
+  .pfcap { font-size: 12.5px; color: var(--fg-2); font-weight: 600; margin: 0 0 4px; }
+}
 </style>
 </head>
 <body>
@@ -3514,8 +3524,16 @@ span.no { margin-right: 5px; }
     var list = ds.dealers.map(function (d) { return pfMetric(d, brand); }), ranked = list.filter(function (o) { return o.has; });
     var srt = ranked.slice().sort(function (a, b) { return b.cur - a.cur; }), gt = sum(ranked.map(function (o) { return o.cur; }));
     srt.forEach(function (o, i) { o.rank = i > 0 && srt[i - 1].cur === o.cur ? srt[i - 1].rank : i + 1; });
-    list.forEach(function (o) { o.n = ranked.length; o.share = o.has && gt > 0 ? o.cur / gt : null; if (!o.has) o.rank = null; });
-    return (PF_CACHE[key] = { list: list, n: ranked.length, total: gt, map: list.reduce(function (m, o) { m[o.d.c] = o; return m; }, {}) });
+    var wp = ranked.filter(function (o) { return o.prevSame != null && o.prevSame > 0; });
+    var bC = sum(wp.map(function (o) { return o.cur; })), bP = sum(wp.map(function (o) { return o.prevSame || 0; })), bench = bP > 0 ? bC / bP : null;
+    list.forEach(function (o) {
+      o.n = ranked.length; o.share = o.has && gt > 0 ? o.cur / gt : null; if (!o.has) o.rank = null;
+      o.rate = (o.prevSame != null && o.prevSame > 0) ? o.cur / o.prevSame : (o.has && o.cur > 0 && o.P != null ? Infinity : null);
+      o.succRel = (o.rate == null || bench == null) ? null : (o.rate === Infinity ? Infinity : o.rate / bench);
+      o.succ = o.succRel == null ? null : o.succRel >= 1;
+    });
+    var scored = list.filter(function (o) { return o.succ != null; });
+    return (PF_CACHE[key] = { list: list, n: ranked.length, total: gt, bench: bench, nScored: scored.length, nSucc: scored.filter(function (o) { return o.succ; }).length, map: list.reduce(function (m, o) { m[o.d.c] = o; return m; }, {}) });
   }
   function pfRows() {
     return pfAll(S.brand).list.filter(function (o) { return (S.pk === 'ALL' || o.d.pk === S.pk) && fOk(o.d) && searchMatch(o.d, S.pq, S.pqm); });
@@ -3530,6 +3548,7 @@ span.no { margin-right: 5px; }
     if (k === 'pct') return o.pct;
     if (k === 'avg') return o.avg;
     if (k === 'share') return o.share;
+    if (k === 'succ') return o.succRel;
     if (k === 'best') return o.bestV;
     if (k === 'tot') return o.tot[pfYear()];
     if (k.charAt(0) === 'y') return o.tot[+k.slice(1)];
@@ -3549,6 +3568,18 @@ span.no { margin-right: 5px; }
   function pfPctCls(v) { return v == null ? '' : v > 0 ? ' up' : v < 0 ? ' dn2' : ''; }
   function pfSigned(v) { return v == null ? '–' : (v > 0 ? '+' : '') + fmt(v); }
   function pfShare(v) { return v == null ? '–' : '%' + (Math.round(v * 1000) / 10).toLocaleString('tr-TR'); }
+  function pfSuccTip(o) {
+    var bn = pfAll(S.brand).bench, bp = bn == null ? '–' : Math.round(bn * 100);
+    var self = o.rate === Infinity ? 'Geçen yıl bu dönem satış yok (yeni bayi)' : o.rate == null ? 'Karşılaştırılamıyor' : 'Bu dönem geçen yılın %' + Math.round(o.rate * 100) + ' düzeyinde';
+    return self + ' · Türkiye ortalaması %' + bp;
+  }
+  function pfSucc(o) {
+    if (o.succRel == null) return '<span class="na">–</span>';
+    var tip = esc(pfSuccTip(o));
+    if (o.succRel === Infinity) return '<span class="sc ok" title="' + tip + '">▲ Yeni</span>';
+    return '<span class="sc ' + (o.succ ? 'ok' : 'no') + '" title="' + tip + '">' + (o.succ ? '✓' : '✗') + ' %' + Math.round(o.succRel * 100).toLocaleString('tr-TR') + '</span>';
+  }
+  function pfSuccTxt(o) { return o.succRel == null ? '–' : o.succRel === Infinity ? 'Yeni' : '%' + Math.round(o.succRel * 100); }
   function pfRankTxt(o) { return o && o.rank != null ? o.rank + ' / ' + o.n : '–'; }
   function pfLastLab(o) { return MONTHS[Math.max(0, o.done - 1)].slice(0, 3); }
   function pfCols(ysA) {
@@ -3556,7 +3587,7 @@ span.no { margin-right: 5px; }
     var c = [{ k: 'rank', t: 'Türkiye sırası', c: 'no' }, { k: 'name', t: 'Bayi', c: 'l' }];
     ysA.forEach(function (y) { c.push({ k: 'y' + y, t: y + (y === L && dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : ''), c: 'g' + (y === L ? 3 : 2) }); });
     if (P != null && dn < 12) c.push({ k: 'same', t: P + ' aynı dönem' + per, c: 'g2' });
-    c.push({ k: 'diff', t: 'Fark', c: '' }, { k: 'pct', t: 'Değişim', c: '' }, { k: 'avg', t: 'Aylık ort.', c: '' }, { k: 'share', t: 'Türkiye payı', c: '' }, { k: 'best', t: 'En iyi ay', c: '' });
+    c.push({ k: 'diff', t: 'Fark', c: '' }, { k: 'pct', t: 'Değişim', c: '' }, { k: 'succ', t: 'Başarı oranı', c: '' }, { k: 'share', t: 'Türkiye payı', c: '' }, { k: 'best', t: 'En iyi ay', c: '' });
     return c;
   }
   function pfTh(c) {
@@ -3564,9 +3595,9 @@ span.no { margin-right: 5px; }
     var act = S.psort.key === c.k, ar = act ? (S.psort.dir === 'asc' ? '▲' : '▼') : '↕';
     return '<th class="' + c.c + '"><button type="button" class="hb' + (act ? ' on' : '') + '" data-psort="' + c.k + '" aria-label="' + esc(c.t) + ' sütununa göre sırala">' + esc(c.t) + ' <i class="ar">' + ar + '</i></button></th>';
   }
-  function pfName(o, n) {
+  function pfName(o) {
     var d = o.d;
-    return '<td class="l nm"><b>' + (STATIC ? esc(d.n) : '<button type="button" class="lnk" data-gokarne="' + esc(d.c) + '" title="Bayi karnesini aç">' + esc(d.n) + '</button>') + '</b><small>' + esc(STATIC ? cityPl(d) : d.s + ' · ' + d.pl) + '</small></td>';
+    return '<td class="l pfnm">' + (STATIC ? esc(d.n) : '<button type="button" class="lnk" data-gokarne="' + esc(d.c) + '" title="Bayi karnesini aç">' + esc(d.n) + '</button>') + '<span class="il">' + esc(d.s) + '</span></td>';
   }
   function pfDetailHtml(o, colspan) {
     var ysA = o.ys, h = '<tr class="pfdet"><td colspan="' + colspan + '"><div class="pfdx"><div class="pfdm"><table class="rt ms"><thead><tr><th class="l">Ay</th>' + ysA.map(function (y, i) { return '<th class="g' + (y === o.L ? 3 : 2) + '">' + y + '</th>'; }).join('') + (o.P != null ? '<th>Fark</th><th>Değişim</th>' : '') + '</tr></thead><tbody>';
@@ -3576,7 +3607,7 @@ span.no { margin-right: 5px; }
     });
     h += '</tbody><tfoot><tr><td class="l">Toplam</td>' + ysA.map(function (y) { return '<td class="num g' + (y === o.L ? 3 : 2) + '">' + fmt(o.tot[y]) + '</td>'; }).join('') + (o.P != null ? '<td class="num' + pfPctCls(o.diff) + '">' + pfSigned(o.diff) + '</td><td class="num' + pfPctCls(o.pct) + '">' + pfPct(o.pct) + '</td>' : '') + '</tr></tfoot></table></div>';
     var cats = MONTHS.map(function (m) { return m.slice(0, 3); }), ser = ysA.map(function (y) { return { name: String(y), vals: o.m[y] }; });
-    return h + '<div class="pfdc">' + pfSvg(S.pt, cats, ser, { h: 230 }) + '</div></div></td></tr>';
+    return h + '<div class="pfdc"><div class="pfcap">Aylık satış · ' + esc(o.d.n) + '</div>' + pfSvg(S.pt, cats, ser, { h: 230 }) + '</div></div></td></tr>';
   }
   function pfYearTable(rows) {
     var ysA = pfYearsAsc(), cols = pfCols(ysA), n = cols.length, srt = pfSorted(rows), L = ysA[ysA.length - 1];
@@ -3586,7 +3617,7 @@ span.no { margin-right: 5px; }
       h += '<tr class="prow' + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o) +
         ysA.map(function (y) { return '<td class="num g' + (y === L ? 3 : 2) + '"><b>' + gt(y) + '</b></td>'; }).join('');
       if (cols.some(function (c) { return c.k === 'same'; })) h += '<td class="num g2">' + (o.prevSame == null ? '–' : fmt(o.prevSame)) + '</td>';
-      h += '<td class="num' + pfPctCls(o.diff) + '">' + pfSigned(o.diff) + '</td><td class="num' + pfPctCls(o.pct) + '"><b>' + pfPct(o.pct) + '</b></td><td class="num">' + (o.avg == null ? '–' : (Math.round(o.avg * 10) / 10).toLocaleString('tr-TR')) + '</td><td class="num">' + pfShare(o.share) + '</td><td class="num">' + (o.bestV == null ? '–' : MONTHS[o.bestM].slice(0, 3) + ' · ' + fmt(o.bestV)) + '</td></tr>';
+      h += '<td class="num' + pfPctCls(o.diff) + '">' + pfSigned(o.diff) + '</td><td class="num' + pfPctCls(o.pct) + '"><b>' + pfPct(o.pct) + '</b></td><td class="num">' + pfSucc(o) + '</td><td class="num">' + pfShare(o.share) + '</td><td class="num">' + (o.bestV == null ? '–' : MONTHS[o.bestM].slice(0, 3) + ' · ' + fmt(o.bestV)) + '</td></tr>';
       if (open) h += pfDetailHtml(o, n);
     });
     var tot = function (y) { return sum(srt.map(function (o) { return o.tot[y] || 0; })); }, ps = srt.reduce(function (a, o) { return a + (o.prevSame || 0); }, 0), cu = tot(L);
@@ -3674,17 +3705,17 @@ span.no { margin-right: 5px; }
   function pfBoxes(rows) {
     var ysA = pfYearsAsc(), L = ysA[ysA.length - 1], P = ysA.length > 1 ? ysA[ysA.length - 2] : null, has = rows.filter(function (o) { return o.has; });
     var cu = sum(has.map(function (o) { return o.cur; })), ps = sum(has.map(function (o) { return o.prevSame || 0; })), dn = has.length ? has[0].done : 0;
-    var best = has.slice().sort(function (a, b) { return b.cur - a.cur; })[0], up = has.filter(function (o) { return o.diff != null && o.diff > 0; }).length, dw = has.filter(function (o) { return o.diff != null && o.diff < 0; }).length;
+    var bench = pfAll(S.brand).bench, sc = rows.filter(function (o) { return o.succ != null; }), okN = sc.filter(function (o) { return o.succ; }).length, pc = function (x, y) { return y ? ' (%' + Math.round(x / y * 100) + ')' : ''; };
     return [
       { g: 1, t: 'Bayi sayısı', r: [['Bayi', fmt(rows.length), 1], ['Satış kaydı olan', fmt(has.length)]] },
       { g: 3, t: L + ' satış' + (dn < 12 && dn ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : ''), r: [['Toplam adet', fmt(cu), 1], ['Aylık ortalama', dn ? (Math.round(cu / dn * 10) / 10).toLocaleString('tr-TR') : '–']] },
       { g: 2, t: P != null ? P + ' aynı dönem' : 'Önceki yıl', r: [['Toplam adet', P != null ? fmt(ps) : '–', 1], ['Değişim', P != null ? pfPct(ps > 0 ? cu / ps - 1 : null) : '–']] },
-      { g: 4, t: 'Bayi başarısı', r: [['Satışı artan bayi', fmt(up)], ['Satışı düşen bayi', fmt(dw)], ['En çok satan', best ? best.d.n : '–']] }
+      { g: 4, t: 'Başarı · Türkiye ort. %' + (bench == null ? '–' : Math.round(bench * 100)), r: [['Başarılı bayi', fmt(okN) + pc(okN, sc.length), 1], ['Başarısız bayi', fmt(sc.length - okN) + pc(sc.length - okN, sc.length)]] }
     ];
   }
   function pfIntro(n) {
     var L = pfYearsAsc(); L = L[L.length - 1];
-    return '<div class="rintro"><b>' + PF_TITLE + '</b><br><span>' + fmt(n) + ' bayi. Satış adedi Bajaj ve Kanuni satış dosyalarındandır (marka süzgeciyle seçilebilir). ' + L + ' yılı tamamlanmadığı için önceki yılın aynı dönemiyle (' + (L - 1) + ' ' + (monthsDone(L) < 12 ? 'Ocak–' + MONTHS[monthsDone(L) - 1] : 'tam yıl') + ') karşılaştırılır. Türkiye sırası tüm bayiler arasında ' + L + ' satışına göredir. Sütun başlığına tıklayınca sıralama büyükten küçüğe / küçükten büyüğe değişir; bayi satırına tıklayınca aylık ayrıntı ve grafik açılır; bayi adına tıklayınca Bayi Karnesi açılır.</span></div>';
+    return '<div class="rintro"><b>' + PF_TITLE + '</b><br><span>' + fmt(n) + ' bayi. Satış adedi Bajaj ve Kanuni satış dosyalarındandır (marka süzgeciyle seçilebilir). ' + L + ' yılı tamamlanmadığı için önceki yılın aynı dönemiyle (' + (L - 1) + ' ' + (monthsDone(L) < 12 ? 'Ocak–' + MONTHS[monthsDone(L) - 1] : 'tam yıl') + ') karşılaştırılır. Türkiye sırası tüm bayiler arasında ' + L + ' satışına göredir. <b>Başarı oranı</b>: bayinin bu dönem satışının geçen yılın aynı dönemine oranı, Türkiye ortalamasına kıyaslanır — %100 Türkiye ortalamasıdır, üzeri başarılı (✓), altı başarısız (✗). Sütun başlığına tıklayınca sıralama büyükten küçüğe / küçükten büyüğe değişir; bayi satırına tıklayınca aylık ayrıntı ve grafik açılır; bayi adına tıklayınca Bayi Karnesi açılır.</span></div>';
   }
   function pfToolbar() {
     var b = function (a, lab, cls) { return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" data-pexp="' + a + '">' + lab + '</button>'; };
@@ -3725,15 +3756,17 @@ span.no { margin-right: 5px; }
     } else {
       var cols = pfCols(ysA), hasSame = cols.some(function (c) { return c.k === 'same'; });
       head = [cols.map(function (c) { return c.t; })];
-      body = rows.map(function (o) { var r = [o.rank == null ? '–' : String(o.rank), o.d.n + ', ' + o.d.s + ', ' + o.d.pl]; ysA.forEach(function (yv) { r.push(o.tot[yv] == null ? '–' : fmt(o.tot[yv])); }); if (hasSame) r.push(o.prevSame == null ? '–' : fmt(o.prevSame)); r.push(pfSigned(o.diff), pfPct(o.pct), o.avg == null ? '–' : (Math.round(o.avg * 10) / 10).toLocaleString('tr-TR'), pfShare(o.share), o.bestV == null ? '–' : MONTHS[o.bestM].slice(0, 3) + ' · ' + fmt(o.bestV)); return r; });
+      body = rows.map(function (o) { var r = [o.rank == null ? '–' : String(o.rank), o.d.n + ' · ' + o.d.s]; ysA.forEach(function (yv) { r.push(o.tot[yv] == null ? '–' : fmt(o.tot[yv])); }); if (hasSame) r.push(o.prevSame == null ? '–' : fmt(o.prevSame)); r.push(pfSigned(o.diff), pfPct(o.pct), pfSuccTxt(o), pfShare(o.share), o.bestV == null ? '–' : MONTHS[o.bestM].slice(0, 3) + ' · ' + fmt(o.bestV)); return r; });
       var ps = rows.reduce(function (a, o) { return a + (o.prevSame || 0); }, 0), cu = sum(rows.map(function (o) { return o.cur || 0; }));
       foot = [['', 'Toplam (' + rows.length + ' bayi)'].concat(ysA.map(function (yv) { return fmt(sum(rows.map(function (o) { return o.tot[yv] || 0; }))); })).concat(hasSame ? [fmt(ps)] : []).concat([pfSigned(cu - ps), pfPct(ps > 0 ? cu / ps - 1 : null), '–', '–', '–'])];
-      cs[0] = { cellWidth: 12 }; cs[1] = { halign: 'left', cellWidth: 78 };
+      cs[0] = { cellWidth: 12 }; cs[1] = { halign: 'left', cellWidth: 60 };
     }
+    var succIdx = S.pv === 'month' ? -1 : pfCols(ysA).map(function (c) { return c.k; }).indexOf('succ');
     doc.autoTable({
       startY: yy, head: head, body: body, foot: foot, showFoot: 'lastPage', theme: 'grid', margin: { top: 22, bottom: 14, left: 14, right: 14 }, rowPageBreak: 'avoid',
       styles: { font: 'Inter', fontSize: 7, cellPadding: 0.8, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle', halign: 'center', overflow: 'linebreak' },
-      headStyles: { fillColor: HDR, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' }, alternateRowStyles: { fillColor: ZEBRA }, columnStyles: cs
+      headStyles: { fillColor: HDR, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' }, alternateRowStyles: { fillColor: ZEBRA }, columnStyles: cs,
+      didParseCell: function (dc) { if (dc.section === 'body' && dc.column.index === succIdx) { var o = rows[dc.row.index]; if (o && o.succ != null) { dc.cell.styles.textColor = o.succ ? [27, 94, 47] : [198, 47, 36]; dc.cell.styles.fontStyle = 'bold'; } } }
     });
     pdfChrome(doc, PF_TITLE);
     return doc;
@@ -3745,9 +3778,9 @@ span.no { margin-right: 5px; }
     [['Rapor', PF_TITLE], ['Süzgeç', pfInfo()], ['Bayi sayısı', rows.length], ['Karşılaştırma', L + ' yılı tamamlanmadığı için ' + (L - 1) + ' yılının aynı dönemiyle'], ['Türkiye sırası', L + ' satış adedine göre, tüm bayiler arasında'], ['Güncel veri girişi', dataStamp(ds.asOf)]].forEach(function (r) { w1.addRow(r); });
     widths(w1, [26, 90]);
     var w2 = wb.addWorksheet('Yıla göre'), cols = pfCols(ysA), hasSame = cols.some(function (c) { return c.k === 'same'; });
-    w2.addRow(['Türkiye sırası', 'Plasiyer', 'Bayi kodu', 'Bayi Adı', 'Şehir', 'DBS limiti'].concat(ysA.map(function (yv) { return yv + ' satış'; })).concat(hasSame ? [(L - 1) + ' aynı dönem'] : []).concat(['Fark', 'Değişim (%)', 'Aylık ortalama', 'Türkiye payı (%)', 'En iyi ay', 'En iyi ay adedi']));
-    rows.forEach(function (o) { w2.addRow([o.rank == null ? '' : o.rank, o.d.pk + ' ' + o.d.pl, o.d.c, o.d.n, o.d.s, LIM_L[limState(o.d)]].concat(ysA.map(function (yv) { return o.tot[yv] == null ? '' : o.tot[yv]; })).concat(hasSame ? [o.prevSame == null ? '' : o.prevSame] : []).concat([o.diff == null ? '' : o.diff, o.pct == null ? '' : Math.round(o.pct * 1000) / 10, o.avg == null ? '' : Math.round(o.avg * 10) / 10, o.share == null ? '' : Math.round(o.share * 1000) / 10, o.bestM < 0 ? '' : MONTHS[o.bestM], o.bestV == null ? '' : o.bestV])); });
-    widths(w2, [10, 26, 12, 36, 14, 15].concat(ysA.map(function () { return 14; })).concat(hasSame ? [16] : []).concat([10, 12, 14, 14, 12, 12])); w2.views = [{ state: 'frozen', ySplit: 1, xSplit: 4 }]; w2.autoFilter = { from: 'A1', to: { row: 1, column: 6 + ysA.length + (hasSame ? 1 : 0) + 6 } };
+    w2.addRow(['Türkiye sırası', 'Plasiyer', 'Bayi kodu', 'Bayi Adı', 'Şehir', 'DBS limiti'].concat(ysA.map(function (yv) { return yv + ' satış'; })).concat(hasSame ? [(L - 1) + ' aynı dönem'] : []).concat(['Fark', 'Değişim (%)', 'Başarı oranı (Tr=100)', 'Başarı', 'Aylık ortalama', 'Türkiye payı (%)', 'En iyi ay', 'En iyi ay adedi']));
+    rows.forEach(function (o) { w2.addRow([o.rank == null ? '' : o.rank, o.d.pk + ' ' + o.d.pl, o.d.c, o.d.n, o.d.s, LIM_L[limState(o.d)]].concat(ysA.map(function (yv) { return o.tot[yv] == null ? '' : o.tot[yv]; })).concat(hasSame ? [o.prevSame == null ? '' : o.prevSame] : []).concat([o.diff == null ? '' : o.diff, o.pct == null ? '' : Math.round(o.pct * 1000) / 10, o.succRel == null || o.succRel === Infinity ? '' : Math.round(o.succRel * 100), o.succ == null ? '' : (o.succ ? 'Başarılı' : 'Başarısız'), o.avg == null ? '' : Math.round(o.avg * 10) / 10, o.share == null ? '' : Math.round(o.share * 1000) / 10, o.bestM < 0 ? '' : MONTHS[o.bestM], o.bestV == null ? '' : o.bestV])); });
+    widths(w2, [10, 26, 12, 36, 14, 15].concat(ysA.map(function () { return 14; })).concat(hasSame ? [16] : []).concat([10, 12, 16, 12, 14, 14, 12, 12])); w2.views = [{ state: 'frozen', ySplit: 1, xSplit: 4 }]; w2.autoFilter = { from: 'A1', to: { row: 1, column: 6 + ysA.length + (hasSame ? 1 : 0) + 8 } };
     var w3 = wb.addWorksheet('Aylara göre');
     w3.addRow(['Plasiyer', 'Bayi kodu', 'Bayi Adı', 'Şehir', 'Yıl'].concat(MONTHS).concat(['Toplam']));
     rows.forEach(function (o) { ysA.slice().reverse().forEach(function (yv) { w3.addRow([o.d.pk + ' ' + o.d.pl, o.d.c, o.d.n, o.d.s, yv].concat(o.m[yv].map(function (v) { return v == null ? '' : v; })).concat([o.tot[yv] == null ? '' : o.tot[yv]])); }); });
@@ -3771,21 +3804,21 @@ span.no { margin-right: 5px; }
     var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], r = [['Türkiye sırası (Bajaj + Kanuni, ' + a.L + ' satışı)', pfRankTxt(a)]];
     if (b && b.has) r.push(['Bajaj Türkiye sırası', pfRankTxt(b)]); if (k && k.has) r.push(['Kanuni Türkiye sırası', pfRankTxt(k)]);
     r.push([a.L + ' satış (Oca–' + MONTHS[a.done - 1].slice(0, 3) + ')', a.cur]);
-    if (a.P != null) r.push([a.P + ' aynı dönem', a.prevSame], ['Değişim', pfSigned(a.diff) + ' (' + pfPct(a.pct) + ')']);
+    if (a.P != null) r.push([a.P + ' aynı dönem', a.prevSame], ['Değişim', pfSigned(a.diff) + ' (' + pfPct(a.pct) + ')'], ['Başarı durumu', a.succ == null ? '–' : (a.succ ? 'Başarılı' : 'Başarısız')]);
     return r;
   }
   function perfCardHtml(d) {
     if (!hasAnySales()) return '';
     var a = pfAll('ALL').map[d.c];
     if (!a || !a.has) return '';
-    var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], ysA = a.ys, L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '';
+    var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], ysA = a.ys, L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '', bn = pfAll('ALL').bench;
     var rk = [['Türkiye sırası (Bajaj + Kanuni)', pfRankTxt(a), 1]];
     if (b && b.has) rk.push(['Bajaj sırası', pfRankTxt(b)]);
     if (k && k.has) rk.push(['Kanuni sırası', pfRankTxt(k)]);
     var boxes = [
       { g: 4, t: 'Türkiye sıralaması · ' + L + ' satışı', r: rk },
       { g: 3, t: L + ' satış' + per, r: [['Toplam adet', fmt(a.cur), 1], ['Aylık ortalama', a.avg == null ? '–' : (Math.round(a.avg * 10) / 10).toLocaleString('tr-TR')], ['Türkiye payı', pfShare(a.share)]] },
-      { g: 2, t: P != null ? P + ' ile karşılaştırma' : 'Karşılaştırma', r: P != null ? [[P + ' aynı dönem', fmt(a.prevSame)], [P + ' tam yıl', fmt(a.tot[P])], ['Değişim', pfSigned(a.diff) + ' (' + pfPct(a.pct) + ')', 1]] : [['Önceki yıl verisi yok', '–']] },
+      { g: 2, t: P != null ? P + ' ile karşılaştırma' : 'Karşılaştırma', r: P != null ? [[P + ' aynı dönem', fmt(a.prevSame)], [P + ' tam yıl', fmt(a.tot[P])], ['Değişim', pfSigned(a.diff) + ' (' + pfPct(a.pct) + ')'], ['Başarı durumu', (a.succ == null ? '–' : (a.succ ? 'Başarılı ✓' : 'Başarısız ✗')) + (bn != null ? ' · Tr. ort. %' + Math.round(bn * 100) : ''), 1]] : [['Önceki yıl verisi yok', '–']] },
       { g: 1, t: 'En iyi ay · ' + L, r: [[a.bestM >= 0 ? MONTHS[a.bestM] : '–', a.bestV == null ? '–' : fmt(a.bestV) + ' adet', 1]] }
     ];
     var cats = MONTHS.map(function (m) { return m.slice(0, 3); }), ser = ysA.map(function (y) { return { name: String(y), vals: a.m[y] }; });
