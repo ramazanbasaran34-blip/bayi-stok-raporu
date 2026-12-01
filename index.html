@@ -2713,10 +2713,10 @@ span.no { margin-right: 5px; }
     var a = hasAnySales() ? pfAll('ALL').map[d.c] : null;
     if (!a || !a.has) return y;
     var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '', W = doc.internal.pageSize.getWidth();
-    var x = 14, w = W - 28, h = 17;
+    var x = 14, w = W - 28, h = 14;
     doc.setFillColor(247, 249, 252); doc.setDrawColor(210, 216, 226); doc.setLineWidth(.3); doc.roundedRect(x, y, w, h, 1.5, 1.5, 'FD');
     doc.setFillColor(NAVY[0], NAVY[1], NAVY[2]); doc.rect(x + .3, y, 1.4, h, 'F');
-    doc.setFont('Inter', 'bold'); doc.setFontSize(9); tc(doc, NAVY); doc.text('Satış başarısı', x + 5, y + 5);
+    doc.setFont('Inter', 'bold'); doc.setFontSize(8.5); tc(doc, NAVY); doc.text('Satış başarısı', x + 5, y + 4.4);
     var p1 = ['Türkiye sırası: ' + pfRankTxt(a)];
     if (b && b.has) p1.push('Bajaj: ' + pfRankTxt(b));
     if (k && k.has) p1.push('Kanuni: ' + pfRankTxt(k));
@@ -2725,9 +2725,9 @@ span.no { margin-right: 5px; }
     if (P != null) p2.push(P + ' aynı dönem: ' + fmt(a.prevSame), 'Fark: ' + pfSigned(a.diff), 'Başarı oranı: ' + pfRateTxt(a) + ' (' + pfTierW(a) + ')');
     p2.push('En iyi ay: ' + (a.bestM >= 0 ? MONTHS[a.bestM] + ' ' + fmt(a.bestV) + ' adet' : '–'));
     doc.setFont('Inter', 'normal'); doc.setFontSize(8); tc(doc, INK);
-    doc.text(p1.join('     ·     '), x + 5, y + 10.4);
-    doc.text(p2.join('     ·     '), x + 5, y + 14.6);
-    return y + h + 4;
+    doc.text(p1.join('     ·     '), x + 5, y + 8.6);
+    doc.text(p2.join('     ·     '), x + 5, y + 12.3);
+    return y + h + 3.5;
   }
   function pdfDealerPage(doc, d, first) {
     if (!first) doc.addPage();
@@ -2757,7 +2757,7 @@ span.no { margin-right: 5px; }
         startY: y1, head: [['No', 'Marka', 'Model'].concat(sp ? ['Faturalı', 'Konsinye'] : []).concat(['Toplam'])], body: body,
         foot: [['', 'Genel toplam', ''].concat(sp ? [fmt(f), fmt(k)] : []).concat([fmt(t)]).map(function (x, i) { return { content: x, styles: { halign: i < 3 ? 'left' : 'center' } }; })], showFoot: 'lastPage', theme: 'grid',
         margin: { top: 22, bottom: 14, left: 14, right: W - 14 - wl }, tableWidth: wl, rowPageBreak: 'avoid',
-        styles: { font: 'Inter', fontSize: 7.8, cellPadding: 0.95, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
+        styles: { font: 'Inter', fontSize: 7, cellPadding: 0.7, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
         headStyles: { fillColor: GC[1], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' },
         alternateRowStyles: { fillColor: ZEBRA }, columnStyles: cs
       });
@@ -2788,7 +2788,7 @@ span.no { margin-right: 5px; }
     doc.autoTable({
       startY: top + 5, head: heads, body: mb, foot: [ft], showFoot: 'lastPage', theme: 'grid',
       margin: { top: 22, bottom: 14, left: xr, right: 14 }, tableWidth: wr, rowPageBreak: 'avoid',
-      styles: { font: 'Inter', fontSize: 7.8, cellPadding: 0.95, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
+      styles: { font: 'Inter', fontSize: 7, cellPadding: 0.7, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle' },
       headStyles: { fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' }, alternateRowStyles: { fillColor: ZEBRA },
       columnStyles: { 0: { cellWidth: 20, halign: 'left' } }
     });
