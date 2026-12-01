@@ -366,7 +366,7 @@ table.mx { width: 100%; min-width: 0; }
 .rintro span { color: var(--fg-2); font-size: 14.5px; }
 .rwrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }
 .rt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 15.5px; }
-.rt th, .rt td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+.rt th, .rt td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
 .rt thead th { background: var(--hdr); color: #fff; font-family: var(--font-head); font-weight: 600; font-size: 13.5px; letter-spacing: .01em; line-height: 1.25; }
 .rt thead th .hb { color: inherit; justify-content: center; text-align: center; white-space: normal; }
 .rt thead th .hb .ar { opacity: .7; }
@@ -387,7 +387,7 @@ table.mx { width: 100%; min-width: 0; }
 .rt.dr.s { min-width: 520px; }
 .tbar + .hint { margin-top: -4px; }
 @media (max-width: 560px) { .rt.dr.e td.tl { min-width: 0; } .rt.dr.e td.nm { width: 44%; } }
-.rt.ms td, .rt.ms th, .rt.md td, .rt.md th { padding: 7px 10px; }
+.rt.ms td, .rt.ms th, .rt.md td, .rt.md th { padding: 3px 9px; }
 .rdet { display: flex; flex-direction: column; gap: 12px; }
 .rhead h2 { margin: 0; font-family: var(--font-head); font-size: 24px; font-weight: 700; }
 .rsub { color: var(--fg-2); font-size: 15px; margin-top: 2px; }
@@ -507,7 +507,7 @@ table.mx { width: 100%; min-width: 0; }
 .rt.an thead tr:first-child th + th { border-left: 1px solid rgba(255,255,255,.28); }
 .rt.an thead tr:nth-child(2) th { font-size: 12.5px; padding: 5px 4px; }
 .rt.an td.num, .rt.an th { padding-left: 5px; padding-right: 5px; }
-.rt.ms thead th { padding: 5px 6px; }
+.rt.ms thead th { padding: 4px 7px; }
 .rkick { font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
 .rh3 + .kpis { margin-top: 0; }
 @media print { .rt.an { min-width: 0 !important; } .rt.an thead tr:nth-child(2) th { font-size: 7.5px !important; } .rkick { font-size: 8px !important; } }
@@ -806,6 +806,25 @@ span.no { margin-right: 5px; }
   .rt.pf .sc.ok { color: #1b7f46; }
   .rt.pf .sc.no { color: #c62f24; }
   .pfcap { font-size: 12.5px; color: var(--fg-2); font-weight: 600; margin: 0 0 4px; }
+}
+
+@media screen {
+  /* Satır aralarını daralt: Bayi Performans tabloları */
+  .rt.pf td, .rt.pf th { padding: 5px 9px; }
+  .rt.pf.pfm td, .rt.pf.pfm th { padding: 4px 6px; }
+  .rt.pf .pfdet > td { padding: 0; }
+  /* Bayi Karnesi üst özet kutuları: daha okunaklı */
+  #karneBody .kboxes { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  #karneBody .kbox { padding: 11px 16px 10px; border-radius: 10px; border-top-width: 4px; }
+  #karneBody .kbox .kt { font-size: 15px; margin-bottom: 5px; letter-spacing: .02em; }
+  #karneBody .kbox .kr { font-size: 16px; line-height: 1.7; }
+  #karneBody .kbox .kr b { font-weight: 700; }
+  #karneBody .kbox .kr.tot { padding-top: 5px; margin-top: 4px; }
+  #karneBody .kbox .kr.tot b { font-size: 21px; }
+  #karneBody .kbox .kr.tot { white-space: nowrap; }
+  #karneBody .rh3 { margin: 12px 0 4px; font-size: 19px; }
+  #karneBody .rhead h2 { font-size: 27px; }
+  #karneBody .rsub { font-size: 16px; margin-top: 4px; }
 }
 </style>
 </head>
@@ -3818,7 +3837,7 @@ span.no { margin-right: 5px; }
     var boxes = [
       { g: 4, t: 'Türkiye sıralaması · ' + L + ' satışı', r: rk },
       { g: 3, t: L + ' satış' + per, r: [['Toplam adet', fmt(a.cur), 1], ['Aylık ortalama', a.avg == null ? '–' : (Math.round(a.avg * 10) / 10).toLocaleString('tr-TR')], ['Türkiye payı', pfShare(a.share)]] },
-      { g: 2, t: P != null ? P + ' ile karşılaştırma' : 'Karşılaştırma', r: P != null ? [[P + ' aynı dönem', fmt(a.prevSame)], [P + ' tam yıl', fmt(a.tot[P])], ['Değişim', pfSigned(a.diff) + ' (' + pfPct(a.pct) + ')'], ['Başarı durumu', (a.succ == null ? '–' : (a.succ ? 'Başarılı ✓' : 'Başarısız ✗')) + (bn != null ? ' · Tr. ort. %' + Math.round(bn * 100) : ''), 1]] : [['Önceki yıl verisi yok', '–']] },
+      { g: 2, t: P != null ? P + ' ile karşılaştırma' : 'Karşılaştırma', r: P != null ? [[P + ' aynı dönem', fmt(a.prevSame)], [P + ' tam yıl', fmt(a.tot[P])], ['Değişim', pfSigned(a.diff) + ' (' + pfPct(a.pct) + ')'], ['Başarı', (a.succ == null ? '–' : (a.succ ? 'Başarılı ✓' : 'Başarısız ✗')) + (bn != null ? ' · ort. %' + Math.round(bn * 100) : ''), 1]] : [['Önceki yıl verisi yok', '–']] },
       { g: 1, t: 'En iyi ay · ' + L, r: [[a.bestM >= 0 ? MONTHS[a.bestM] : '–', a.bestV == null ? '–' : fmt(a.bestV) + ' adet', 1]] }
     ];
     var cats = MONTHS.map(function (m) { return m.slice(0, 3); }), ser = ysA.map(function (y) { return { name: String(y), vals: a.m[y] }; });
