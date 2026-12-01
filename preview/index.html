@@ -802,7 +802,10 @@ span.no { margin-right: 5px; }
   .rt.pf td.pfnm { white-space: nowrap; font-weight: 600; }
   .rt.pf td.pfnm .il { color: var(--fg-2); font-weight: 400; font-size: 12.5px; margin-left: 7px; }
   .rt.pf td.pfnm .lnk { font-weight: 600; }
-  .rt.pf .sc { font-weight: 700; white-space: nowrap; color: var(--fg); }
+  .rt.pf .sc { font-weight: 700; white-space: nowrap; }
+  .rt.pf .sc-up { color: #1b7f46; }
+  .rt.pf .sc-mid { color: #1f6fd6; }
+  .rt.pf .sc-dn { color: #c62f24; }
   .pfcap { font-size: 12.5px; color: var(--fg-2); font-weight: 600; margin: 0 0 4px; }
 }
 
@@ -845,16 +848,10 @@ span.no { margin-right: 5px; }
 }
 
 @media screen {
-  .rt.pf tbody tr.t-up > td { background: #e3f3ea !important; }
-  .rt.pf tbody tr.t-mid > td { background: #e4edfa !important; }
-  .rt.pf tbody tr.t-dn > td { background: #fbe4e1 !important; }
   .kbox.tier-up { --gc: #2f9e6b; } .kbox.tier-mid { --gc: #3b78c2; } .kbox.tier-dn { --gc: #c62f24; }
 }
 @media print {
   .rt.pf thead th, .rt.md thead th, .rt.ms thead th { background: #eef1f5 !important; color: #16202e !important; }
-  .rt.pf tbody tr.t-up > td { background: #f4faf6 !important; }
-  .rt.pf tbody tr.t-mid > td { background: #f4f8fd !important; }
-  .rt.pf tbody tr.t-dn > td { background: #fdf4f3 !important; }
   .rt.pf td.g2, .rt.pf td.g3, .rt.md td.g1, .rt.md td.g2, .rt.md td.g3, .rt.ms td.g2, .rt.ms td.g3 { background: #fbfcfd !important; }
   .rdet .kbox, .ekbx .kbox, .pfchart { background: #fff !important; }
   .kbox.tier-up, .kbox.tier-mid, .kbox.tier-dn { background: #fff !important; }
@@ -3628,9 +3625,9 @@ span.no { margin-right: 5px; }
   function pfRateTxt(o) { return o.rate == null ? '–' : o.rate === Infinity ? 'Yeni' : '%' + (Math.round(o.rate * 1000) / 10).toLocaleString('tr-TR'); }
   function pfSucc(o) {
     if (o.rate == null) return '<span class="na">–</span>';
-    var tip = esc(pfSuccTip(o));
-    if (o.rate === Infinity) return '<span class="sc" title="' + tip + '">✓ Yeni</span>';
-    return '<span class="sc" title="' + tip + '">' + (pfTier(o) === 'up' ? '✓ ' : '') + pfRateTxt(o) + '</span>';
+    var tip = esc(pfSuccTip(o)), t = pfTier(o);
+    if (o.rate === Infinity) return '<span class="sc sc-up" title="' + tip + '">✓ Yeni</span>';
+    return '<span class="sc sc-' + t + '" title="' + tip + '">' + (t === 'up' ? '✓ ' : '') + pfRateTxt(o) + '</span>';
   }
   function pfSuccTxt(o) { return o.rate == null ? '–' : o.rate === Infinity ? 'Yeni' : '%' + Math.round(o.rate * 100); }
   function pfRankTxt(o) { return o && o.rank != null ? o.rank + ' / ' + o.n : '–'; }
@@ -3668,7 +3665,7 @@ span.no { margin-right: 5px; }
     var h = '<div class="panel"><div class="rwrap' + (STATIC ? '' : ' pfscroll') + '"><table class="rt pf"><thead><tr>' + cols.map(pfTh).join('') + '</tr></thead><tbody>';
     srt.forEach(function (o) {
       var open = !STATIC && S.pOpen[o.d.c], gt = function (y) { return o.tot[y] == null ? '<span class="na">–</span>' : fmt(o.tot[y]); };
-      h += '<tr class="prow' + (pfTier(o) ? ' t-' + pfTier(o) : '') + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o) +
+      h += '<tr class="prow' + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o) +
         ysA.map(function (y) { return '<td class="num g' + (y === L ? 3 : 2) + '"><b>' + gt(y) + '</b></td>'; }).join('');
       if (cols.some(function (c) { return c.k === 'same'; })) h += '<td class="num g2">' + (o.prevSame == null ? '–' : fmt(o.prevSame)) + '</td>';
       h += '<td class="num">' + pfSigned(o.diff) + '</td><td class="num">' + pfSucc(o) + '</td><td class="num">' + pfShare(o.share) + '</td></tr>';
@@ -3686,7 +3683,7 @@ span.no { margin-right: 5px; }
     var h = '<div class="panel"><div class="rwrap' + (STATIC ? '' : ' pfscroll') + '"><table class="rt pf pfm"><thead><tr>' + cols.map(pfTh).join('') + '</tr></thead><tbody>';
     srt.forEach(function (o) {
       var open = !STATIC && S.pOpen[o.d.c];
-      h += '<tr class="prow' + (pfTier(o) ? ' t-' + pfTier(o) : '') + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o);
+      h += '<tr class="prow' + (open ? ' open' : '') + '"' + (STATIC ? '' : ' data-pdet="' + esc(o.d.c) + '"') + '><td class="num no">' + (o.rank == null ? '–' : '<span class="rk' + (o.rank <= 3 ? ' top' : '') + '">' + o.rank + '</span>') + '</td>' + pfName(o);
       o.m[y].forEach(function (v) { h += '<td class="num pfc"' + (v != null && v > 0 && mx ? ' style="background:rgba(232,131,42,' + (0.08 + 0.42 * v / mx).toFixed(2) + ')"' : '') + '>' + (v == null ? '<span class="na">–</span>' : fmt(v)) + '</td>'; });
       h += '<td class="num g' + (isL ? 3 : 2) + '"><b>' + (o.tot[y] == null ? '–' : fmt(o.tot[y])) + '</b></td></tr>';
       if (open) h += pfDetailHtml(o, 15);
@@ -3834,7 +3831,7 @@ span.no { margin-right: 5px; }
       startY: yy, head: head, body: body, foot: foot, showFoot: 'lastPage', theme: 'grid', margin: { top: 22, bottom: 14, left: 14, right: 14 }, rowPageBreak: 'avoid',
       styles: { font: 'Inter', fontSize: 7, cellPadding: 0.8, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle', halign: 'center', overflow: 'linebreak' },
       headStyles: { fillColor: HDR, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' }, alternateRowStyles: { fillColor: ZEBRA }, columnStyles: cs,
-      didParseCell: function (dc) { if (dc.section === 'body') { var o = rows[dc.row.index]; if (o) { var tf = PF_TIER_RGB[pfTier(o)]; if (tf) dc.cell.styles.fillColor = tf; } } }
+      didParseCell: function (dc) { if (dc.section === 'body' && dc.column.index === succIdx) { var o = rows[dc.row.index]; if (o && o.rate != null) { var t = pfTier(o); dc.cell.styles.textColor = t === 'up' ? [27, 94, 47] : t === 'mid' ? [31, 111, 214] : [198, 47, 36]; dc.cell.styles.fontStyle = 'bold'; } } }
     });
     pdfChrome(doc, PF_TITLE);
     return doc;
