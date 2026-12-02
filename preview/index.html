@@ -819,6 +819,9 @@ span.no { margin-right: 5px; }
 .mslg { display: inline-flex; align-items: center; gap: 6px; }
 .mslg i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .msexp { font-size: 13px; color: var(--fg-2, #4b5667); line-height: 1.5; margin: 0 0 8px; }
+.msum { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 11px; margin: 0 0 8px; background: #f4f7fb; border-radius: 8px; font-size: 13.5px; color: var(--fg, #16202e); }
+.msum b { font-weight: 700; }
+.msum .ms-a { color: #1b7f46; } .msum .ms-b { color: #1f6fd6; } .msum .ms-c { color: #b5700f; } .msum .ms-d { color: #c62f24; }
 
 @media screen {
   /* Satır aralarını daralt: Bayi Performans tabloları */
@@ -1467,7 +1470,7 @@ span.no { margin-right: 5px; }
   var ds = null, raw = null;
   var STANDALONE = true;
   var STATIC = false;
-  var S = { bolge: 'ALL', dlim: 'ALL', dq: '', dqm: 'name', dsort: 'name', dlOpen: false, menu: 'eksik', dlRep: 'eksik', dsub: 'eksik', dfmt: 'xlsx', dd: 'ALL', dopen: false, aq: '', aDealer: null, kd: 'ALL', kFrom: null, pv: 'year', py: null, pt: 'bar', cHide: {}, cVal: 'adet', ptp: 'month', psort: { key: 'rank', dir: 'asc' }, pOpen: {}, pq: '', pqm: 'name', kq: '', qm: 'name', aqm: 'name', kqm: 'name', brand: 'ALL', pk: 'ALL', q: '', view: 'matrix', onlyMiss: true, split: false, openAll: false, stokTab: 'bayi', sort: { bayi: { key: 'default', dir: 'desc' }, model: { key: 'default', dir: 'desc' }, analiz: { key: 'name', dir: 'asc' }, mstok: { key: 't', dir: 'desc' } }, mOpen: false, ef: 'none', eb: 'ALL', eq: '', eqm: 'name', eOpen: false };
+  var S = { bolge: 'ALL', dlim: 'ALL', dq: '', dqm: 'name', dsort: 'name', dlOpen: false, menu: 'eksik', dlRep: 'eksik', dsub: 'eksik', dfmt: 'xlsx', dd: 'ALL', dopen: false, aq: '', aDealer: null, kd: 'ALL', kFrom: null, pv: 'year', py: null, pt: 'bar', cHide: {}, cVal: 'adet', ptp: 'month', psort: { key: 'rank', dir: 'asc' }, pOpen: {}, pq: '', pqm: 'name', kq: '', qm: 'name', aqm: 'name', kqm: 'name', brand: 'ALL', pk: 'ALL', q: '', view: 'matrix', onlyMiss: true, split: false, openAll: false, stokTab: 'bayi', sort: { bayi: { key: 'default', dir: 'desc' }, model: { key: 'default', dir: 'desc' }, analiz: { key: 'name', dir: 'asc' }, mstok: { key: 'mon', dir: 'asc' } }, mOpen: false, ef: 'none', eb: 'ALL', eq: '', eqm: 'name', eOpen: false };
   var $ = function (id) { return document.getElementById(id); };
   var norm = core.norm;
   var fmt = function (n) { return Number(n).toLocaleString('tr-TR'); };
@@ -4040,7 +4043,7 @@ span.no { margin-right: 5px; }
       return o;
     });
     var st = S.sort.mstok;
-    list = sortList(list, 'mstok', function (o) { return ds.models[o.i].n; }, function (o, k) { var v = o[k]; return v == null ? -1 : v; });
+    list = sortList(list, 'mstok', function (o) { return ds.models[o.i].n; }, function (o, k) { var v = o[k]; return v == null ? (st.dir === 'asc' ? Infinity : -Infinity) : v; });
     return { list: list, rows: rows, sp: sp, ys: ys };
   }
   function mstokNote() {
@@ -4079,12 +4082,20 @@ span.no { margin-right: 5px; }
     var num = function (v, c) { return '<span class="n' + (c ? ' ' + c : '') + '">' + fmt(v) + '</span>'; };
     var nums = function (x) { return sp ? num(x.f) + num(x.k) + num(x.t, 't') : num(x.t, 't'); };
     h += '<h3 class="rh3" style="margin-top:14px">Bayilere göre model detayları</h3><div class="list">';
+    var msSum = function (o) {
+      var c = o.tier == null ? '' : ' ' + MS_TIERS[o.tier].cls;
+      return '<div class="msum"><span>Son 12 ay satış: <b>' + (o.s12 == null ? '–' : fmt(o.s12)) + '</b></span>' +
+        '<span>Yıllık stok devir hızı: <b class="ms' + c + '">' + esc(msDevTxt(o)) + '</b></span>' +
+        '<span>Kaç ayda satılır: <b class="ms' + c + '">' + esc(msMonTxt(o)) + '</b></span>' +
+        '<span>Başarı: <b class="ms' + c + '">' + esc(msBasariTxt(o)) + '</b></span></div>';
+    };
     list.forEach(function (o) {
       var m = ds.models[o.i];
-      h += '<details class="sd"' + (S.mOpen ? ' open' : '') + '><summary class="sg' + one + '"><span class="nm"><b><span class="no">' + (++cnt) + '.</span>' + esc(m.n) + '</b><small>' + esc(bname(m.b)) + ' · ' + o.dl.length + ' bayide stok var</small></span>' + nums(o) + '</summary><div class="sdb">';
+      h += '<details class="sd"' + (S.mOpen ? ' open' : '') + '><summary class="sg' + one + '"><span class="nm"><b><span class="no">' + (++cnt) + '.</span>' + esc(m.n) + '</b><small>' + esc(bname(m.b)) + ' · ' + o.dl.length + ' bayide stok var' + (o.tier == null ? '' : ' · ' + esc(msMonTxt(o)) + ' · ' + esc(msBasariTxt(o))) + '</small></span>' + nums(o) + '</summary><div class="sdb">';
+      h += msSum(o);
       h += '<div class="sg' + one + ' sh"><span>Bayi Adı</span>' + (sp ? '<span class="n">Faturalı</span><span class="n">Konsinye</span>' : '') + '<span class="n">Toplam</span></div>';
       if (!o.dl.length) h += '<div class="sg' + one + '"><span>Stok yok</span></div>';
-      o.dl.forEach(function (x, j) { h += '<div class="sg' + one + '"><span><span class="no">' + (j + 1) + '.</span>' + esc(x.d.n) + ' <small class="dm">' + esc(STATIC ? cityPl(x.d) : x.d.s) + '</small></span>' + nums(x) + '</div>'; });
+      o.dl.forEach(function (x, j) { var pay = o.t ? Math.round(x.t / o.t * 1000) / 10 : 0; h += '<div class="sg' + one + '"><span><span class="no">' + (j + 1) + '.</span>' + esc(x.d.n) + ' <small class="dm">' + esc(STATIC ? cityPl(x.d) : x.d.s) + ' · stok payı %' + pay.toLocaleString('tr-TR') + '</small></span>' + nums(x) + '</div>'; });
       h += '<div class="sg' + one + ' tot"><span>Model toplamı</span>' + nums(o) + '</div></div></details>';
     });
     return h + '</div>';
@@ -4147,9 +4158,9 @@ span.no { margin-right: 5px; }
     w1.addRow(['Başarı kademesi: 0–3 ay çok başarılı · 3–6 ay orta derecede başarılı · 6–12 ay başarısız · 12+ ay çok başarısız']);
     widths(w1, [14, 24, 14, 16, 14, 22, 22, 22, 13, 18, 22]); w1.views = [{ state: 'frozen', ySplit: 1 }];
     var w2 = wb.addWorksheet('Bayi Detayları');
-    w2.addRow(['Marka', 'Model', 'Bayi kodu', 'Bayi Adı', 'Şehir'].concat(sp ? ['Faturalı', 'Konsinye'] : []).concat(['Toplam']));
-    list.forEach(function (o) { var m = ds.models[o.i]; o.dl.forEach(function (x) { w2.addRow([bname(m.b), m.n, x.d.c, x.d.n, x.d.s].concat(sp ? [x.f, x.k] : []).concat([x.t])); }); });
-    widths(w2, [10, 22, 12, 32, 14, 11, 11, 11]); w2.views = [{ state: 'frozen', ySplit: 1 }]; w2.autoFilter = { from: 'A1', to: sp ? 'H1' : 'F1' };
+    w2.addRow(['Marka', 'Model', 'Bayi kodu', 'Bayi Adı', 'Şehir'].concat(sp ? ['Faturalı', 'Konsinye'] : []).concat(['Toplam', 'Stok payı %']));
+    list.forEach(function (o) { var m = ds.models[o.i]; o.dl.forEach(function (x) { var pay = o.t ? Math.round(x.t / o.t * 1000) / 10 : 0; w2.addRow([bname(m.b), m.n, x.d.c, x.d.n, x.d.s].concat(sp ? [x.f, x.k] : []).concat([x.t, pay])); }); });
+    widths(w2, [10, 22, 12, 32, 14, 11, 11, 11, 12]); w2.views = [{ state: 'frozen', ySplit: 1 }]; w2.autoFilter = { from: 'A1', to: sp ? 'I1' : 'G1' };
     polish(wb);
     return numberSheets(wb);
   }
