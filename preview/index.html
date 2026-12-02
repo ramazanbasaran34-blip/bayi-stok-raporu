@@ -2735,8 +2735,8 @@ span.no { margin-right: 5px; }
     if (!a || !a.has) return y;
     var b = pfAll('BAJAJ').map[d.c], k = pfAll('KANUNİ').map[d.c], L = a.L, P = a.P, dn = a.done, per = dn < 12 ? ' (Oca–' + MONTHS[dn - 1].slice(0, 3) + ')' : '', W = doc.internal.pageSize.getWidth(), tier = pfTier(a);
     doc.setFont('Inter', 'bold'); doc.setFontSize(10); tc(doc, NAVY); doc.text('Satış başarısı', 14, y + 3.4); y += 5.2;
-    var head = ['Türkiye sırası', 'Bajaj sırası', 'Kanuni sırası', L + ' satış' + per, 'Türkiye payı', (P != null ? P + ' aynı dönem' : 'Önceki yıl'), 'Fark', 'Başarı oranı', 'Durum', 'En iyi ay'];
-    var row = [pfRankTxt(a), b && b.has ? pfRankTxt(b) : '–', k && k.has ? pfRankTxt(k) : '–', fmt(a.cur), pfShare(a.share), P != null ? fmt(a.prevSame) : '–', P != null ? pfSigned(a.diff) : '–', pfRateTxt(a), pfTierW(a), a.bestM >= 0 ? MONTHS[a.bestM].slice(0, 3) + ' ' + fmt(a.bestV) : '–'];
+    var head = ['Türkiye sırası', 'Bajaj sırası', 'Kanuni sırası', L + ' satış' + per, 'Türkiye payı', (P != null ? P + ' aynı dönem' : 'Önceki yıl'), 'Fark', 'Başarı oranı', 'Durum'];
+    var row = [pfRankTxt(a), b && b.has ? pfRankTxt(b) : '–', k && k.has ? pfRankTxt(k) : '–', fmt(a.cur), pfShare(a.share), P != null ? fmt(a.prevSame) : '–', P != null ? pfSigned(a.diff) : '–', pfRateTxt(a), pfTierW(a)];
     doc.autoTable({
       startY: y, head: [head], body: [row], theme: 'grid', margin: { left: 14, right: 14 }, tableWidth: W - 28,
       styles: { font: 'Inter', fontSize: 7.6, cellPadding: 1.3, textColor: INK, lineColor: LINEC, lineWidth: .2, halign: 'center', valign: 'middle' },
@@ -3926,8 +3926,7 @@ span.no { margin-right: 5px; }
     return [
       { g: 4, t: 'Türkiye sıralaması · ' + L + ' satışı', r: rk },
       { g: 3, t: L + ' satış' + per, r: [['Toplam adet', fmt(a.cur), 1], ['Aylık ortalama', a.avg == null ? '–' : (Math.round(a.avg * 10) / 10).toLocaleString('tr-TR')], ['Türkiye payı', pfShare(a.share)]] },
-      { g: 2, cls: P != null ? 'tier-' + (pfTier(a) || 'none') : '', t: P != null ? P + ' ile karşılaştırma' : 'Karşılaştırma', r: P != null ? [[P + ' aynı dönem', fmt(a.prevSame)], [P + ' tam yıl', fmt(a.tot[P])], ['Fark', pfSigned(a.diff)], ['Başarı oranı', pfRateTxt(a) + ' · ' + pfTierW(a), 1]] : [['Önceki yıl verisi yok', '–']] },
-      { g: 1, t: 'En iyi ay · ' + L, r: [[a.bestM >= 0 ? MONTHS[a.bestM] : '–', a.bestV == null ? '–' : fmt(a.bestV) + ' adet', 1]] }
+      { g: 2, cls: P != null ? 'tier-' + (pfTier(a) || 'none') : '', t: P != null ? P + ' ile karşılaştırma' : 'Karşılaştırma', r: P != null ? [[P + ' aynı dönem', fmt(a.prevSame)], [P + ' tam yıl', fmt(a.tot[P])], ['Fark', pfSigned(a.diff)], ['Başarı oranı', pfRateTxt(a) + ' · ' + pfTierW(a), 1]] : [['Önceki yıl verisi yok', '–']]     }
     ];
   }
   function perfCardHtml(d) {
