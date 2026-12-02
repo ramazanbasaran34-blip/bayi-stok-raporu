@@ -822,6 +822,10 @@ span.no { margin-right: 5px; }
 .msum { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 8px 11px; margin: 0 0 8px; background: #f4f7fb; border-radius: 8px; font-size: 13.5px; color: var(--fg, #16202e); }
 .msum b { font-weight: 700; }
 .msum .ms-a { color: #1b7f46; } .msum .ms-b { color: #1f6fd6; } .msum .ms-c { color: #b5700f; } .msum .ms-d { color: #c62f24; }
+.mdist { margin-bottom: 14px; }
+.rt.mdt .ms { font-weight: 700; }
+.rt.mdt .ms-a { color: #1b7f46; } .rt.mdt .ms-b { color: #1f6fd6; } .rt.mdt .ms-c { color: #b5700f; } .rt.mdt .ms-d { color: #c62f24; }
+.rt.mdt tr.mdt-tot td { background: #eef2f7; font-weight: 700; }
 
 @media screen {
   /* Satır aralarını daralt: Bayi Performans tabloları */
@@ -3361,6 +3365,29 @@ span.no { margin-right: 5px; }
   function msDevTxt(o) { return o.dev == null ? '–' : dec1(o.dev) + ' kat'; }
   function msMonTxt(o) { return o.mon == null ? '–' : (o.mon === Infinity ? '12+ ay' : dec1(o.mon) + ' ay'); }
   function msBasariTxt(o) { return o.tier == null ? '–' : MS_TIERS[o.tier].w; }
+  function pctTr(x) { return '%' + (Math.round(x * 1000) / 10).toLocaleString('tr-TR'); }
+  var MS_DIST_LABS = ['0–3 ay', '3–6 ay', '6–12 ay', '12+ ay'];
+  function msDist(list) {
+    var v = list.filter(function (o) { return o.tier != null; });
+    var nM = v.length, totS = v.reduce(function (a, o) { return a + o.t; }, 0);
+    var g = [[], [], [], []]; v.forEach(function (o) { g[o.tier].push(o); });
+    var cum = 0, rows = g.map(function (arr, i) {
+      var stok = arr.reduce(function (a, o) { return a + o.t; }, 0); cum += stok;
+      return { i: i, n: arr.length, nP: nM ? arr.length / nM : 0, stok: stok, sP: totS ? stok / totS : 0, cumP: totS ? cum / totS : 0 };
+    });
+    return { rows: rows, nM: nM, totS: totS };
+  }
+  function msDistHtml(list) {
+    var D = msDist(list); if (!D.nM) return '';
+    var h = '<div class="panel mdist"><h3 class="rh3" style="margin:0 0 7px">Satış süresine göre özet <small style="font-weight:600;color:var(--fg-2)">· ' + D.nM + ' model · ' + fmt(D.totS) + ' adet stok · son 12 ay (' + s12Label() + ')</small></h3>';
+    h += '<div class="rwrap"><table class="rt mdt"><thead><tr><th class="l">Satış süresi</th><th class="l">Başarı</th><th class="num">Model</th><th class="num">Model %</th><th class="num">Stok adedi</th><th class="num">Stok %</th><th class="num">Kümülatif stok %</th></tr></thead><tbody>';
+    D.rows.forEach(function (r) {
+      h += '<tr><td class="l"><b>' + MS_DIST_LABS[r.i] + '</b></td><td class="l"><span class="ms ' + MS_TIERS[r.i].cls + '">' + MS_TIERS[r.i].w + '</span></td><td class="num">' + r.n + '</td><td class="num">' + pctTr(r.nP) + '</td><td class="num"><b>' + fmt(r.stok) + '</b></td><td class="num">' + pctTr(r.sP) + '</td><td class="num"><b>' + pctTr(r.cumP) + '</b></td></tr>';
+    });
+    h += '<tr class="mdt-tot"><td class="l"><b>Toplam</b></td><td></td><td class="num"><b>' + D.nM + '</b></td><td class="num">%100</td><td class="num"><b>' + fmt(D.totS) + '</b></td><td class="num">%100</td><td class="num"></td></tr>';
+    h += '</tbody></table></div><p class="msexp" style="margin-top:7px">Kümülatif stok % = o süreye kadar satılan modellerdeki stok payı (ör. 6 ay içinde stokun yüzde kaçı eriyor). Stok % iş açısından model %’den daha anlamlıdır.</p></div>';
+    return h;
+  }
   function msExpHtml() {
     return '<p class="msexp"><b>Nasıl hesaplanır:</b> Toplam stok (konsinye + faturalı) son 12 aylık satış hızına bölünür. ' +
       '<b>Kaç ayda satılır = Toplam stok × 12 ÷ yıllık satış.</b> Düşük süre = hızlı devir = başarılı. ' +
@@ -4052,7 +4079,7 @@ span.no { margin-right: 5px; }
   function mstokHtml() {
     var D = mstokData(), sp = D.sp, ys = D.ys, list = D.list;
     var th = function (k, lab, g, extra) { return '<th class="g' + g + '"' + (extra || '') + '>' + hdrBtn('mstok', lab, k) + '</th>'; };
-    var h = '<div class="panel"><div class="rwrap"><table class="rt ml"><thead><tr><th class="no" rowspan="2">No</th><th class="l" rowspan="2">' + hdrBtn('mstok', 'Model', 'name') + '</th><th class="g1 gh" colspan="' + (sp ? 3 : 1) + '">Stok adedi</th>' +
+    var h = msDistHtml(list) + '<div class="panel"><div class="rwrap"><table class="rt ml"><thead><tr><th class="no" rowspan="2">No</th><th class="l" rowspan="2">' + hdrBtn('mstok', 'Model', 'name') + '</th><th class="g1 gh" colspan="' + (sp ? 3 : 1) + '">Stok adedi</th>' +
       ys.map(function (y, i) { return th('s' + i, yLabel(i), gOf(i), ' rowspan="2"'); }).join('') +
       th('s12', 'Yıllık satış', 'S', ' rowspan="2" title="Son 12 ay (' + s12Label() + ')"') +
       th('dev', 'Yıllık stok devir hızı', 'S', ' rowspan="2" title="Yıllık satış ÷ toplam stok"') +
@@ -4117,6 +4144,28 @@ span.no { margin-right: 5px; }
     var y = pdfHead(doc, 25, 'Stoklar ve Döngü Hızı', [brandTxt() + ' · ' + pkTxt() + (S.q ? ' · ' + qDesc(S.q, S.qm) : ''),
       'Kaç ayda satılır = Toplam stok × 12 ÷ son 12 ay satış (' + s12Label() + ') · 0–3 ay çok başarılı, 3–6 orta, 6–12 başarısız, 12+ çok başarısız.']);
     var H0 = { fillColor: HDR, textColor: [255, 255, 255], halign: 'center' };
+    /* Üstte: satış süresine göre özet */
+    var Dd = msDist(list);
+    if (Dd.nM) {
+      y = pdfH(doc, y, 'Satış süresine göre özet · ' + Dd.nM + ' model · ' + fmt(Dd.totS) + ' adet stok') + 1;
+      var dBody = Dd.rows.map(function (r) {
+        return [{ content: MS_DIST_LABS[r.i], styles: { halign: 'left', fontStyle: 'bold' } },
+          { content: MS_TIERS[r.i].w, styles: { halign: 'left', fontStyle: 'bold', textColor: MS_TIERS[r.i].rgb } },
+          String(r.n), pctTr(r.nP), fmt(r.stok), pctTr(r.sP), { content: pctTr(r.cumP), styles: { fontStyle: 'bold' } }];
+      });
+      dBody.push([{ content: 'Toplam', styles: { halign: 'left', fontStyle: 'bold' } }, '', { content: String(Dd.nM), styles: { fontStyle: 'bold' } }, '%100', { content: fmt(Dd.totS), styles: { fontStyle: 'bold' } }, '%100', '']);
+      dBody = dBody.map(function (row) { return row.map(function (c) { return typeof c === 'object' ? c : { content: c, styles: { halign: 'center' } }; }); });
+      doc.autoTable({
+        startY: y, head: [['Satış süresi', 'Başarı', 'Model', 'Model %', 'Stok adedi', 'Stok %', 'Kümülatif stok %']], body: dBody, theme: 'grid',
+        margin: { top: 14, bottom: 12, left: 14, right: 14 }, tableWidth: 150,
+        styles: { font: 'Inter', fontSize: 7.8, cellPadding: 1.2, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle', halign: 'center' },
+        headStyles: { fillColor: HDR, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+        columnStyles: { 0: { halign: 'left' }, 1: { halign: 'left' } },
+        didParseCell: function (dc) { if (dc.section === 'body' && dc.row.index === Dd.rows.length) dc.cell.styles.fillColor = [238, 242, 247]; }
+      });
+      y = doc.lastAutoTable.finalY + 5;
+      y = pdfH(doc, y, 'Model bazında stok ve döngü hızı') + 1;
+    }
     var heads = [[{ content: 'No', rowSpan: 2, styles: H0 }, { content: 'Model', rowSpan: 2, styles: H0 }, gHead('Stok adedi', 1, { colSpan: sp ? 3 : 1 })].concat(ys.map(function (yy, i) { return gHead(yLabel(i), gOf(i), { rowSpan: 2 }); }))
       .concat([gHead('Yıllık satış', 'S', { rowSpan: 2 }), gHead('Yıllık stok devir hızı', 'S', { rowSpan: 2 }), gHead('Kaç ayda satılır', 'S', { rowSpan: 2 }), gHead('Başarı', 'S', { rowSpan: 2 })]),
       (sp ? ['Toplam', 'Faturalı', 'Konsinye'] : ['Toplam']).map(function (x) { return gHead(x, 1); })];
