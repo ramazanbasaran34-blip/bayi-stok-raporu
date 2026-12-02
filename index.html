@@ -3355,7 +3355,7 @@ span.no { margin-right: 5px; }
   ];
   function msTier(mon) { if (mon == null) return null; if (mon <= 3) return 0; if (mon <= 6) return 1; if (mon <= 12) return 2; return 3; }
   function dec1(v) { return (Math.round(v * 10) / 10).toLocaleString('tr-TR'); }
-  function msDevTxt(o) { return o.dev == null ? '–' : dec1(o.dev) + '×'; }
+  function msDevTxt(o) { return o.dev == null ? '–' : dec1(o.dev) + ' kat'; }
   function msMonTxt(o) { return o.mon == null ? '–' : (o.mon === Infinity ? '12+ ay' : dec1(o.mon) + ' ay'); }
   function msBasariTxt(o) { return o.tier == null ? '–' : MS_TIERS[o.tier].w; }
   function msExpHtml() {
@@ -4052,7 +4052,7 @@ span.no { margin-right: 5px; }
     var h = '<div class="panel"><div class="rwrap"><table class="rt ml"><thead><tr><th class="no" rowspan="2">No</th><th class="l" rowspan="2">' + hdrBtn('mstok', 'Model', 'name') + '</th><th class="g1 gh" colspan="' + (sp ? 3 : 1) + '">Stok adedi</th>' +
       ys.map(function (y, i) { return th('s' + i, yLabel(i), gOf(i), ' rowspan="2"'); }).join('') +
       th('s12', 'Yıllık satış', 'S', ' rowspan="2" title="Son 12 ay (' + s12Label() + ')"') +
-      th('dev', 'Devir (×/yıl)', 'S', ' rowspan="2" title="Yıllık satış ÷ toplam stok"') +
+      th('dev', 'Yıllık stok devir hızı', 'S', ' rowspan="2" title="Yıllık satış ÷ toplam stok"') +
       th('mon', 'Kaç ayda satılır', 'S', ' rowspan="2" title="Toplam stok × 12 ÷ yıllık satış"') +
       th('tier', 'Başarı', 'S', ' rowspan="2"') +
       '</tr><tr>' + th('t', 'Toplam', 1) + (sp ? th('f', 'Faturalı', 1) + th('k', 'Konsinye', 1) : '') + '</tr></thead><tbody>';
@@ -4107,7 +4107,7 @@ span.no { margin-right: 5px; }
       'Satış başarısı — Kaç ayda satılır = Toplam stok × 12 ÷ son 12 ay satış (' + s12Label() + '). 0–3 ay çok başarılı, 3–6 orta, 6–12 başarısız, 12+ çok başarısız.']);
     var H0 = { fillColor: HDR, textColor: [255, 255, 255], halign: 'center' };
     var heads = [[{ content: 'No', rowSpan: 2, styles: H0 }, { content: 'Model', rowSpan: 2, styles: H0 }, gHead('Stok adedi', 1, { colSpan: sp ? 3 : 1 })].concat(ys.map(function (yy, i) { return gHead(yLabel(i), gOf(i), { rowSpan: 2 }); }))
-      .concat([gHead('Yıllık satış', 'S', { rowSpan: 2 }), gHead('Devir ×/yıl', 'S', { rowSpan: 2 }), gHead('Kaç ayda satılır', 'S', { rowSpan: 2 }), gHead('Başarı', 'S', { rowSpan: 2 })]),
+      .concat([gHead('Yıllık satış', 'S', { rowSpan: 2 }), gHead('Yıllık stok devir hızı', 'S', { rowSpan: 2 }), gHead('Kaç ayda satılır', 'S', { rowSpan: 2 }), gHead('Başarı', 'S', { rowSpan: 2 })]),
       (sp ? ['Toplam', 'Faturalı', 'Konsinye'] : ['Toplam']).map(function (x) { return gHead(x, 1); })];
     var body = list.map(function (o, ri) {
       ZODD = ri % 2 === 1; var m = ds.models[o.i];
@@ -4154,7 +4154,7 @@ span.no { margin-right: 5px; }
     var wb = new ExcelJS.Workbook(); wb.creator = 'ORACLE BAYİ STOK RAPORU'; wb.created = new Date();
     var w1 = wb.addWorksheet('Model Özeti');
     var mround = function (v) { return v == null ? '–' : (v === Infinity ? '12+' : Math.round(v * 10) / 10); };
-    w1.addRow(['Marka', 'Model', 'Toplam stok'].concat(sp ? ['Bayiye faturalı', 'Konsinye'] : []).concat(ys.map(function (y, i) { return yLabel(i); })).concat(['Yıllık satış (' + s12Label() + ')', 'Devir (×/yıl)', 'Kaç ayda satılır (ay)', 'Başarı']));
+    w1.addRow(['Marka', 'Model', 'Toplam stok'].concat(sp ? ['Bayiye faturalı', 'Konsinye'] : []).concat(ys.map(function (y, i) { return yLabel(i); })).concat(['Yıllık satış (' + s12Label() + ')', 'Yıllık stok devir hızı (kat)', 'Kaç ayda satılır (ay)', 'Başarı']));
     list.forEach(function (o) { var m = ds.models[o.i]; w1.addRow([bname(m.b), m.n, o.t].concat(sp ? [o.f, o.k] : []).concat(ys.map(function (y, i) { return o['s' + i] == null ? '–' : o['s' + i]; })).concat([o.s12 == null ? '–' : o.s12, mround(o.dev), mround(o.mon), msBasariTxt(o)])); });
     var tsum = function (k) { var a = list.map(function (o) { return o[k]; }).filter(function (v) { return v != null; }); return a.length ? sum(a) : '–'; };
     w1.addRow(['Genel toplam', '', tsum('t')].concat(sp ? [tsum('f'), tsum('k')] : []).concat(ys.map(function (y, i) { return tsum('s' + i); })).concat([tsum('s12'), '', '', '']));
