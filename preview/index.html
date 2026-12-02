@@ -3380,12 +3380,12 @@ span.no { margin-right: 5px; }
   function msDistHtml(list) {
     var D = msDist(list); if (!D.nM) return '';
     var h = '<div class="panel mdist"><h3 class="rh3" style="margin:0 0 7px">Satış süresine göre özet <small style="font-weight:600;color:var(--fg-2)">· ' + D.nM + ' model · ' + fmt(D.totS) + ' adet stok · son 12 ay (' + s12Label() + ')</small></h3>';
-    h += '<div class="rwrap"><table class="rt mdt"><thead><tr><th class="l">Satış süresi</th><th class="l">Başarı</th><th class="num">Model</th><th class="num">Model %</th><th class="num">Stok adedi</th><th class="num">Stok %</th></tr></thead><tbody>';
+    h += '<div class="rwrap"><table class="rt mdt"><thead><tr><th class="l">Satış süresi</th><th class="l">Başarı</th><th class="num">Model</th><th class="num">Model %</th><th class="num">Stok adedi</th><th class="num">Stok %</th><th class="num">Kümülatif stok %</th></tr></thead><tbody>';
     D.rows.forEach(function (r) {
-      h += '<tr><td class="l"><b>' + MS_DIST_LABS[r.i] + '</b></td><td class="l"><span class="ms ' + MS_TIERS[r.i].cls + '">' + MS_TIERS[r.i].w + '</span></td><td class="num">' + r.n + '</td><td class="num">' + pctTr(r.nP) + '</td><td class="num"><b>' + fmt(r.stok) + '</b></td><td class="num">' + pctTr(r.sP) + '</td></tr>';
+      h += '<tr><td class="l"><b>' + MS_DIST_LABS[r.i] + '</b></td><td class="l"><span class="ms ' + MS_TIERS[r.i].cls + '">' + MS_TIERS[r.i].w + '</span></td><td class="num">' + r.n + '</td><td class="num">' + pctTr(r.nP) + '</td><td class="num"><b>' + fmt(r.stok) + '</b></td><td class="num">' + pctTr(r.sP) + '</td><td class="num"><b>' + pctTr(r.cumP) + '</b></td></tr>';
     });
-    h += '<tr class="mdt-tot"><td class="l"><b>Toplam</b></td><td></td><td class="num"><b>' + D.nM + '</b></td><td class="num">%100</td><td class="num"><b>' + fmt(D.totS) + '</b></td><td class="num">%100</td></tr>';
-    h += '</tbody></table></div><p class="msexp" style="margin-top:7px">Stok % iş açısından model %’den daha anlamlıdır: eldeki adedin ne kadarının o hızda döndüğünü gösterir.</p></div>';
+    h += '<tr class="mdt-tot"><td class="l"><b>Toplam</b></td><td></td><td class="num"><b>' + D.nM + '</b></td><td class="num">%100</td><td class="num"><b>' + fmt(D.totS) + '</b></td><td class="num">%100</td><td class="num"></td></tr>';
+    h += '</tbody></table></div><p class="msexp" style="margin-top:7px">Kümülatif stok % = o süreye kadar satılan modellerdeki stok payı (ör. 6 ay içinde stokun yüzde kaçı eriyor). Stok % iş açısından model %’den daha anlamlıdır.</p></div>';
     return h;
   }
   function msExpHtml() {
@@ -4151,13 +4151,13 @@ span.no { margin-right: 5px; }
       var dBody = Dd.rows.map(function (r) {
         return [{ content: MS_DIST_LABS[r.i], styles: { halign: 'left', fontStyle: 'bold' } },
           { content: MS_TIERS[r.i].w, styles: { halign: 'left', fontStyle: 'bold', textColor: MS_TIERS[r.i].rgb } },
-          String(r.n), pctTr(r.nP), fmt(r.stok), pctTr(r.sP)];
+          String(r.n), pctTr(r.nP), fmt(r.stok), pctTr(r.sP), { content: pctTr(r.cumP), styles: { fontStyle: 'bold' } }];
       });
-      dBody.push([{ content: 'Toplam', styles: { halign: 'left', fontStyle: 'bold' } }, '', { content: String(Dd.nM), styles: { fontStyle: 'bold' } }, '%100', { content: fmt(Dd.totS), styles: { fontStyle: 'bold' } }, '%100']);
+      dBody.push([{ content: 'Toplam', styles: { halign: 'left', fontStyle: 'bold' } }, '', { content: String(Dd.nM), styles: { fontStyle: 'bold' } }, '%100', { content: fmt(Dd.totS), styles: { fontStyle: 'bold' } }, '%100', '']);
       dBody = dBody.map(function (row) { return row.map(function (c) { return typeof c === 'object' ? c : { content: c, styles: { halign: 'center' } }; }); });
       doc.autoTable({
-        startY: y, head: [['Satış süresi', 'Başarı', 'Model', 'Model %', 'Stok adedi', 'Stok %']], body: dBody, theme: 'grid',
-        margin: { top: 14, bottom: 12, left: 14, right: 14 }, tableWidth: 128,
+        startY: y, head: [['Satış süresi', 'Başarı', 'Model', 'Model %', 'Stok adedi', 'Stok %', 'Kümülatif stok %']], body: dBody, theme: 'grid',
+        margin: { top: 14, bottom: 12, left: 14, right: 14 }, tableWidth: 150,
         styles: { font: 'Inter', fontSize: 7.8, cellPadding: 1.2, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle', halign: 'center' },
         headStyles: { fillColor: HDR, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
         columnStyles: { 0: { halign: 'left' }, 1: { halign: 'left' } },
