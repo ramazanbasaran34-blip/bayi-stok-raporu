@@ -4103,8 +4103,8 @@ span.no { margin-right: 5px; }
   }
   function pdfMStok() {
     var D = mstokData(), sp = D.sp, ys = D.ys, list = D.list, doc = pdfNew('l'), W = doc.internal.pageSize.getWidth();
-    var y = pdfHead(doc, 25, 'Modele Göre Stoklar', [brandTxt() + ' · ' + pkTxt() + (S.q ? ' · ' + qDesc(S.q, S.qm) : ''), mstokNote(),
-      'Satış başarısı — Kaç ayda satılır = Toplam stok × 12 ÷ son 12 ay satış (' + s12Label() + '). 0–3 ay çok başarılı, 3–6 orta, 6–12 başarısız, 12+ çok başarısız.']);
+    var y = pdfHead(doc, 25, 'Modele Göre Stoklar', [brandTxt() + ' · ' + pkTxt() + (S.q ? ' · ' + qDesc(S.q, S.qm) : ''),
+      'Kaç ayda satılır = Toplam stok × 12 ÷ son 12 ay satış (' + s12Label() + ') · 0–3 ay çok başarılı, 3–6 orta, 6–12 başarısız, 12+ çok başarısız.']);
     var H0 = { fillColor: HDR, textColor: [255, 255, 255], halign: 'center' };
     var heads = [[{ content: 'No', rowSpan: 2, styles: H0 }, { content: 'Model', rowSpan: 2, styles: H0 }, gHead('Stok adedi', 1, { colSpan: sp ? 3 : 1 })].concat(ys.map(function (yy, i) { return gHead(yLabel(i), gOf(i), { rowSpan: 2 }); }))
       .concat([gHead('Yıllık satış', 'S', { rowSpan: 2 }), gHead('Yıllık stok devir hızı', 'S', { rowSpan: 2 }), gHead('Kaç ayda satılır', 'S', { rowSpan: 2 }), gHead('Başarı', 'S', { rowSpan: 2 })]),
@@ -4125,27 +4125,12 @@ span.no { margin-right: 5px; }
     var ft = [{ content: 'Genel toplam (' + list.length + ' model)', colSpan: 2, styles: { halign: 'left' } }, tsum('t')].concat(sp ? [tsum('f'), tsum('k')] : []).concat(ys.map(function (yy, i) { return tsum('s' + i); })).concat([tsum('s12'), '–', '–', '–']);
     ft = ft.map(function (c, i) { return typeof c === 'object' ? c : { content: c, styles: { halign: 'center' } }; });
     doc.autoTable({
-      startY: y, head: heads, body: body, foot: [ft], showFoot: 'lastPage', theme: 'grid', margin: { top: 22, bottom: 16, left: 14, right: 14 }, rowPageBreak: 'avoid',
-      styles: { font: 'Inter', fontSize: 8.5, cellPadding: 1.8, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle', halign: 'center' },
+      startY: y, head: heads, body: body, foot: [ft], showFoot: 'lastPage', theme: 'grid', margin: { top: 14, bottom: 12, left: 14, right: 14 }, rowPageBreak: 'avoid',
+      styles: { font: 'Inter', fontSize: 7.8, cellPadding: 1.25, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle', halign: 'center' },
       headStyles: { fontStyle: 'bold', halign: 'center' }, footStyles: { fillColor: SOFT, textColor: INK, fontStyle: 'bold' }, alternateRowStyles: { fillColor: ZEBRA },
       columnStyles: { 0: { cellWidth: 9 }, 1: { halign: 'left' } }
     });
-    y = pdfH(doc, doc.lastAutoTable.finalY + 9, 'Bayilere göre model detayları') + 1;
-    var nc = sp ? 4 : 2, bd = [], cnt = 0;
-    var zf = function (j) { return j % 2 === 1 ? ZEBRA : [255, 255, 255]; };
-    var zc = function (t, j, st) { return { content: t, styles: Object.assign({ fillColor: zf(j) }, st || {}) }; };
-    list.forEach(function (o) {
-      var m = ds.models[o.i];
-      bd.push([{ content: (++cnt) + '. ' + m.n + ' (' + bname(m.b) + ')   |   ' + o.dl.length + ' bayide   |   Toplam: ' + fmt(o.t) + ' adet', colSpan: nc, styles: { fillColor: [196, 212, 235], fontStyle: 'bold', halign: 'left', textColor: INK } }]);
-      if (!o.dl.length) bd.push([{ content: 'Stok yok', colSpan: nc, styles: { halign: 'left', textColor: GREY } }]);
-      o.dl.forEach(function (x, j) { bd.push([zc((j + 1) + '. ' + x.d.n + ' · ' + x.d.s, j, { halign: 'left' })].concat(sp ? [zc(fmt(x.f), j), zc(fmt(x.k), j)] : []).concat([zc(fmt(x.t), j, { fontStyle: 'bold' })])); });
-    });
-    var cs = { 0: { halign: 'left' } }; for (var q = 1; q < nc; q++) cs[q] = { cellWidth: 28, halign: 'center' };
-    doc.autoTable({
-      startY: y, head: [['Bayi Adı'].concat(sp ? ['Faturalı', 'Konsinye'] : []).concat(['Toplam'])], body: bd, theme: 'grid', margin: { top: 22, bottom: 16, left: 14, right: 14 }, rowPageBreak: 'avoid',
-      styles: { font: 'Inter', fontSize: 8.5, cellPadding: 1.7, textColor: INK, lineColor: LINEC, lineWidth: .2, valign: 'middle', overflow: 'linebreak' },
-      headStyles: { fillColor: HDR, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' }, columnStyles: cs
-    });
+    /* Yalnızca 1 sayfalık özet tablo; bayi bazlı detaylar PDF'e dahil değildir (Excel'de tam liste var). */
     pdfChrome(doc, 'Modele Göre Stoklar');
     return doc;
   }
