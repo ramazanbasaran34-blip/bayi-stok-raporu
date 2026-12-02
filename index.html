@@ -808,6 +808,17 @@ span.no { margin-right: 5px; }
   .rt.pf .sc-dn { color: #c62f24; }
   .pfcap { font-size: 12.5px; color: var(--fg-2); font-weight: 600; margin: 0 0 4px; }
 }
+.rt.ml .ms { font-weight: 700; white-space: nowrap; }
+.rt.ml .ms-a { color: #1b7f46; }
+.rt.ml .ms-b { color: #1f6fd6; }
+.rt.ml .ms-c { color: #b5700f; }
+.rt.ml .ms-d { color: #c62f24; }
+.rt.ml th.gS { background: #334155; color: #fff; }
+.rt.ml td.gS { background: #f4f7fb; }
+.mslgd { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 2px 0 10px; font-size: 13px; color: var(--fg-2, #4b5667); font-weight: 600; }
+.mslg { display: inline-flex; align-items: center; gap: 6px; }
+.mslg i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.msexp { font-size: 13px; color: var(--fg-2, #4b5667); line-height: 1.5; margin: 0 0 8px; }
 
 @media screen {
   /* Satır aralarını daralt: Bayi Performans tabloları */
@@ -2707,9 +2718,9 @@ span.no { margin-right: 5px; }
     return doc;
   }
 
-  var GC = { 1: [18, 66, 122], 2: [15, 118, 110], 3: [180, 83, 9], 4: [91, 63, 140] };
-  var GT = { 1: [236, 242, 250], 2: [231, 245, 243], 3: [253, 242, 228], 4: [241, 237, 248] };
-  var GT2 = { 1: [220, 232, 246], 2: [212, 235, 232], 3: [249, 229, 205], 4: [228, 221, 241] };
+  var GC = { 1: [18, 66, 122], 2: [15, 118, 110], 3: [180, 83, 9], 4: [91, 63, 140], S: [51, 65, 85] };
+  var GT = { 1: [236, 242, 250], 2: [231, 245, 243], 3: [253, 242, 228], 4: [241, 237, 248], S: [244, 247, 251] };
+  var GT2 = { 1: [220, 232, 246], 2: [212, 235, 232], 3: [249, 229, 205], 4: [228, 221, 241], S: [233, 239, 247] };
   function pdfBoxes(doc, y, boxes, k) {
     k = k || 1;
     var W = doc.internal.pageSize.getWidth(), n = boxes.length, gap = 3, w = (W - 28 - gap * (n - 1)) / n, maxR = boxes.reduce(function (m, bx) { return Math.max(m, bx.r.length); }, 0), h = Math.max(22, 9.4 + (maxR - 1) * 4.2 + 3) * k;
@@ -3304,6 +3315,78 @@ span.no { margin-right: 5px; }
     var key = keys.filter(function (k) { return norm(k) === norm(name); })[0];
     if (!key || !mm[key][y]) return 0;
     return sum(mm[key][y]);
+  }
+  /* ----- Model satış başarısı (stok devir hızı) -----
+     Son 12 ay = en son tamamlanmış aya kadar olan 12 ayın toplamı (ör. Ara 2025 – Kas 2026).
+     Kaç ayda satılır = Toplam stok × 12 ÷ son 12 ay satış.  Devir = son 12 ay ÷ stok. */
+  function salesWindow() {
+    var a = salesAsOf();
+    if (!a) return { y: 2026, mi: 10 };
+    var p = a.split('-'), yy = +p[0], mi = (+p[1]) - 1, dd = +(p[2] || 1);
+    if (dd < 25) mi -= 1;              /* içinde bulunulan ay tamamlanmadıysa bir önceki ayı baz al */
+    if (mi < 0) { mi = 11; yy -= 1; }
+    return { y: yy, mi: mi };
+  }
+  function modelMonthlyMap(b, name) {
+    var src = b ? SRC(b) : null; if (!src || !src.m) return null;
+    var keys = Object.keys(src.m), key = keys.filter(function (k) { return norm(k) === norm(name); })[0];
+    return key ? src.m[key] : null;
+  }
+  function modelS12(b, name) {
+    var mm = modelMonthlyMap(b, name); if (!mm) return null;
+    var w = salesWindow(), tot = 0, got = false;
+    for (var k = 0; k < 12; k++) {
+      var mi = w.mi - k, yy = w.y;
+      while (mi < 0) { mi += 12; yy -= 1; }
+      var arr = mm[yy]; if (arr && arr[mi] != null) { tot += arr[mi]; got = true; }
+    }
+    return got ? tot : null;
+  }
+  function s12Label() {
+    var w = salesWindow(), mi0 = w.mi - 11, yy0 = w.y; while (mi0 < 0) { mi0 += 12; yy0 -= 1; }
+    return MONTHS[mi0].slice(0, 3) + ' ' + yy0 + '–' + MONTHS[w.mi].slice(0, 3) + ' ' + w.y;
+  }
+  /* 4 başarı kademesi (kaç ayda satılır) */
+  var MS_TIERS = [
+    { w: 'Çok başarılı', cls: 'ms-a', rgb: [27, 127, 70] },
+    { w: 'Orta derecede başarılı', cls: 'ms-b', rgb: [31, 111, 214] },
+    { w: 'Başarısız', cls: 'ms-c', rgb: [201, 121, 20] },
+    { w: 'Çok başarısız', cls: 'ms-d', rgb: [198, 47, 36] }
+  ];
+  function msTier(mon) { if (mon == null) return null; if (mon <= 3) return 0; if (mon <= 6) return 1; if (mon <= 12) return 2; return 3; }
+  function dec1(v) { return (Math.round(v * 10) / 10).toLocaleString('tr-TR'); }
+  function msDevTxt(o) { return o.dev == null ? '–' : dec1(o.dev) + '×'; }
+  function msMonTxt(o) { return o.mon == null ? '–' : (o.mon === Infinity ? '12+ ay' : dec1(o.mon) + ' ay'); }
+  function msBasariTxt(o) { return o.tier == null ? '–' : MS_TIERS[o.tier].w; }
+  function msExpHtml() {
+    return '<p class="msexp"><b>Nasıl hesaplanır:</b> Toplam stok (konsinye + faturalı) son 12 aylık satış hızına bölünür. ' +
+      '<b>Kaç ayda satılır = Toplam stok × 12 ÷ yıllık satış.</b> Düşük süre = hızlı devir = başarılı. ' +
+      'Kademeler: 0–3 ay <b style="color:#1b7f46">çok başarılı</b>, 3–6 ay <b style="color:#1f6fd6">orta derecede başarılı</b>, 6–12 ay <b style="color:#b5700f">başarısız</b>, 12 aydan uzun <b style="color:#c62f24">çok başarısız</b>. ' +
+      'Satış adedi tüm bayilerin model toplamıdır; stok seçili marka/plasiyer/aramaya göredir.</p>';
+  }
+  function mstokChart(list) {
+    var rows = list.filter(function (o) { return o.tier != null; });
+    if (!rows.length) return '';
+    rows = rows.slice().sort(function (a, c) { return (a.mon === Infinity ? 1e9 : a.mon) - (c.mon === Infinity ? 1e9 : c.mon); });
+    var W = 920, pt = 16, pb = 98, pl = 40, pr = 12, cap = 18, H = 300, ih = H - pt - pb, iw = W - pl - pr;
+    var n = rows.length, gw = iw / n, bw = Math.min(34, gw * 0.7);
+    var yv = function (m) { return pt + ih - ih * Math.min(m === Infinity ? cap : m, cap) / cap; };
+    var s = '<svg class="pfsvg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kaç ayda satılır" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;font:12px sans-serif">';
+    [3, 6, 12].forEach(function (th) {
+      var gy = yv(th);
+      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" style="stroke:var(--line,#d9dce3);stroke-dasharray:4 3"/>';
+      s += '<text x="' + (pl - 4) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" style="fill:var(--fg-2,#4b5667)">' + th + ' ay</text>';
+    });
+    rows.forEach(function (o, i) {
+      var m = ds.models[o.i], bx = pl + gw * i + (gw - bw) / 2, by = yv(o.mon), col = 'rgb(' + MS_TIERS[o.tier].rgb.join(',') + ')', hh = Math.max(1, pt + ih - by);
+      s += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2" fill="' + col + '"><title>' + esc(m.n + ' · ' + msMonTxt(o) + ' · ' + msBasariTxt(o)) + '</title></rect>';
+      var lab = m.n.length > 14 ? m.n.slice(0, 13) + '…' : m.n;
+      s += '<text transform="translate(' + (bx + bw / 2 + 4).toFixed(1) + ',' + (pt + ih + 8) + ') rotate(40)" style="fill:var(--fg,#16202e)">' + esc(lab) + '</text>';
+      if (o.mon === Infinity || o.mon > cap) s += '<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + (by - 3).toFixed(1) + '" text-anchor="middle" style="fill:var(--fg-2,#4b5667);font-size:10px">' + (o.mon === Infinity ? '12+' : Math.round(o.mon)) + '</text>';
+    });
+    s += '</svg>';
+    var leg = MS_TIERS.map(function (t) { return '<span class="mslg"><i style="background:rgb(' + t.rgb.join(',') + ')"></i>' + esc(t.w) + '</span>'; }).join('');
+    return '<h3 class="rh3" style="margin-top:14px">Stok devir hızı — kaç ayda satılır (düşük = hızlı)</h3>' + msExpHtml() + '<div class="mslgd">' + leg + '</div><div class="panel"><div class="rwrap">' + s + '</div></div>';
   }
   /* ----- Eksik Modeli Olmayan Bayiler ----- */
   var EK_TITLE = 'Eksik Modeli Olmayan Bayiler';
@@ -3948,6 +4031,12 @@ span.no { margin-right: 5px; }
       });
       o.dl.sort(function (a, c) { return c.t - a.t || a.d.n.localeCompare(c.d.n, 'tr'); });
       ys.forEach(function (y, yi) { o['s' + yi] = modelSales(b, m.n, y); });
+      o.s12 = modelS12(b, m.n);
+      if (o.s12 != null && o.t > 0) {
+        o.dev = o.s12 / o.t;
+        o.mon = o.s12 > 0 ? o.t * 12 / o.s12 : Infinity;
+        o.tier = msTier(o.mon);
+      } else { o.dev = null; o.mon = null; o.tier = null; }
       return o;
     });
     var st = S.sort.mstok;
@@ -3961,17 +4050,30 @@ span.no { margin-right: 5px; }
     var D = mstokData(), sp = D.sp, ys = D.ys, list = D.list;
     var th = function (k, lab, g, extra) { return '<th class="g' + g + '"' + (extra || '') + '>' + hdrBtn('mstok', lab, k) + '</th>'; };
     var h = '<div class="panel"><div class="rwrap"><table class="rt ml"><thead><tr><th class="no" rowspan="2">No</th><th class="l" rowspan="2">' + hdrBtn('mstok', 'Model', 'name') + '</th><th class="g1 gh" colspan="' + (sp ? 3 : 1) + '">Stok adedi</th>' +
-      ys.map(function (y, i) { return th('s' + i, yLabel(i), gOf(i), ' rowspan="2"'); }).join('') + '</tr><tr>' + th('t', 'Toplam', 1) + (sp ? th('f', 'Faturalı', 1) + th('k', 'Konsinye', 1) : '') + '</tr></thead><tbody>';
+      ys.map(function (y, i) { return th('s' + i, yLabel(i), gOf(i), ' rowspan="2"'); }).join('') +
+      th('s12', 'Yıllık satış', 'S', ' rowspan="2" title="Son 12 ay (' + s12Label() + ')"') +
+      th('dev', 'Devir (×/yıl)', 'S', ' rowspan="2" title="Yıllık satış ÷ toplam stok"') +
+      th('mon', 'Kaç ayda satılır', 'S', ' rowspan="2" title="Toplam stok × 12 ÷ yıllık satış"') +
+      th('tier', 'Başarı', 'S', ' rowspan="2"') +
+      '</tr><tr>' + th('t', 'Toplam', 1) + (sp ? th('f', 'Faturalı', 1) + th('k', 'Konsinye', 1) : '') + '</tr></thead><tbody>';
+    var msCell = function (o) {
+      var c = o.tier == null ? '' : ' ' + MS_TIERS[o.tier].cls;
+      return '<td class="num gS"><span class="ms' + c + '">' + esc(msDevTxt(o)) + '</span></td>' +
+        '<td class="num gS">' + esc(msMonTxt(o)) + '</td>' +
+        '<td class="l gS"><span class="ms' + c + '">' + esc(msBasariTxt(o)) + '</span></td>';
+    };
     list.forEach(function (o, ri) {
       var m = ds.models[o.i];
       h += '<tr><td class="num no">' + (ri + 1) + '</td><td class="l nm1"><b>' + esc(m.n) + '</b><span class="sm">, ' + esc(bname(m.b)) + '</span></td><td class="num g1"><b>' + fmt(o.t) + '</b></td>' + (sp ? '<td class="num g1">' + fmt(o.f) + '</td><td class="num g1">' + fmt(o.k) + '</td>' : '');
       ys.forEach(function (y, i) { h += '<td class="num g' + gOf(i) + '"><b>' + (o['s' + i] == null ? '<span class="na">–</span>' : fmt(o['s' + i])) + '</b></td>'; });
-      h += '</tr>';
+      h += '<td class="num gS">' + (o.s12 == null ? '<span class="na">–</span>' : fmt(o.s12)) + '</td>' + msCell(o) + '</tr>';
     });
     var tsum = function (k) { var a = list.map(function (o) { return o[k]; }).filter(function (v) { return v != null; }); return a.length ? fmt(sum(a)) : '–'; };
     h += '</tbody><tfoot><tr><td class="l" colspan="2">Genel toplam (' + list.length + ' model)</td><td class="num g1">' + tsum('t') + '</td>' + (sp ? '<td class="num g1">' + tsum('f') + '</td><td class="num g1">' + tsum('k') + '</td>' : '');
     ys.forEach(function (y, i) { h += '<td class="num g' + gOf(i) + '">' + tsum('s' + i) + '</td>'; });
+    h += '<td class="num gS">' + tsum('s12') + '</td><td class="num gS">–</td><td class="num gS">–</td><td class="l gS">–</td>';
     h += '</tr></tfoot></table></div></div>';
+    h += mstokChart(list);
     /* altta: model model bayilere göre detaylar */
     var one = sp ? '' : ' one', cnt = 0;
     var num = function (v, c) { return '<span class="n' + (c ? ' ' + c : '') + '">' + fmt(v) + '</span>'; };
@@ -4000,20 +4102,27 @@ span.no { margin-right: 5px; }
     finally { STATIC = keep; }
   }
   function pdfMStok() {
-    var D = mstokData(), sp = D.sp, ys = D.ys, list = D.list, doc = pdfNew(), W = doc.internal.pageSize.getWidth();
-    var y = pdfHead(doc, 25, 'Modele Göre Stoklar', [brandTxt() + ' · ' + pkTxt() + (S.q ? ' · ' + qDesc(S.q, S.qm) : ''), mstokNote()]);
+    var D = mstokData(), sp = D.sp, ys = D.ys, list = D.list, doc = pdfNew('l'), W = doc.internal.pageSize.getWidth();
+    var y = pdfHead(doc, 25, 'Modele Göre Stoklar', [brandTxt() + ' · ' + pkTxt() + (S.q ? ' · ' + qDesc(S.q, S.qm) : ''), mstokNote(),
+      'Satış başarısı — Kaç ayda satılır = Toplam stok × 12 ÷ son 12 ay satış (' + s12Label() + '). 0–3 ay çok başarılı, 3–6 orta, 6–12 başarısız, 12+ çok başarısız.']);
     var H0 = { fillColor: HDR, textColor: [255, 255, 255], halign: 'center' };
-    var heads = [[{ content: 'No', rowSpan: 2, styles: H0 }, { content: 'Model', rowSpan: 2, styles: H0 }, gHead('Stok adedi', 1, { colSpan: sp ? 3 : 1 })].concat(ys.map(function (yy, i) { return gHead(yLabel(i), gOf(i), { rowSpan: 2 }); })),
+    var heads = [[{ content: 'No', rowSpan: 2, styles: H0 }, { content: 'Model', rowSpan: 2, styles: H0 }, gHead('Stok adedi', 1, { colSpan: sp ? 3 : 1 })].concat(ys.map(function (yy, i) { return gHead(yLabel(i), gOf(i), { rowSpan: 2 }); }))
+      .concat([gHead('Yıllık satış', 'S', { rowSpan: 2 }), gHead('Devir ×/yıl', 'S', { rowSpan: 2 }), gHead('Kaç ayda satılır', 'S', { rowSpan: 2 }), gHead('Başarı', 'S', { rowSpan: 2 })]),
       (sp ? ['Toplam', 'Faturalı', 'Konsinye'] : ['Toplam']).map(function (x) { return gHead(x, 1); })];
     var body = list.map(function (o, ri) {
       ZODD = ri % 2 === 1; var m = ds.models[o.i];
       var line = [{ content: String(ri + 1), styles: { halign: 'center' } }, { content: m.n + ' (' + bname(m.b) + ')', styles: { halign: 'left', fontStyle: 'bold' } }, gCell(fmt(o.t), 1, true)].concat(sp ? [gCell(fmt(o.f), 1), gCell(fmt(o.k), 1)] : []);
       ys.forEach(function (yy, i) { line.push(gCell(nn(o['s' + i]), gOf(i), true)); });
+      var tc = o.tier == null ? null : MS_TIERS[o.tier].rgb;
+      line.push(gCell(o.s12 == null ? '–' : fmt(o.s12), 'S'));
+      line.push({ content: msDevTxt(o), styles: { fillColor: (ZODD ? GT2 : GT).S, halign: 'center', fontStyle: 'bold', textColor: tc || INK } });
+      line.push(gCell(msMonTxt(o), 'S'));
+      line.push({ content: msBasariTxt(o), styles: { fillColor: (ZODD ? GT2 : GT).S, halign: 'center', fontStyle: 'bold', textColor: tc || INK } });
       return line;
     });
     ZODD = false;
     var tsum = function (k) { var a = list.map(function (o) { return o[k]; }).filter(function (v) { return v != null; }); return a.length ? fmt(sum(a)) : '–'; };
-    var ft = [{ content: 'Genel toplam (' + list.length + ' model)', colSpan: 2, styles: { halign: 'left' } }, tsum('t')].concat(sp ? [tsum('f'), tsum('k')] : []).concat(ys.map(function (yy, i) { return tsum('s' + i); }));
+    var ft = [{ content: 'Genel toplam (' + list.length + ' model)', colSpan: 2, styles: { halign: 'left' } }, tsum('t')].concat(sp ? [tsum('f'), tsum('k')] : []).concat(ys.map(function (yy, i) { return tsum('s' + i); })).concat([tsum('s12'), '–', '–', '–']);
     ft = ft.map(function (c, i) { return typeof c === 'object' ? c : { content: c, styles: { halign: 'center' } }; });
     doc.autoTable({
       startY: y, head: heads, body: body, foot: [ft], showFoot: 'lastPage', theme: 'grid', margin: { top: 22, bottom: 16, left: 14, right: 14 }, rowPageBreak: 'avoid',
@@ -4044,12 +4153,14 @@ span.no { margin-right: 5px; }
     var D = mstokData(), sp = D.sp, ys = D.ys, list = D.list;
     var wb = new ExcelJS.Workbook(); wb.creator = 'ORACLE BAYİ STOK RAPORU'; wb.created = new Date();
     var w1 = wb.addWorksheet('Model Özeti');
-    w1.addRow(['Marka', 'Model', 'Toplam stok'].concat(sp ? ['Bayiye faturalı', 'Konsinye'] : []).concat(ys.map(function (y, i) { return yLabel(i); })));
-    list.forEach(function (o) { var m = ds.models[o.i]; w1.addRow([bname(m.b), m.n, o.t].concat(sp ? [o.f, o.k] : []).concat(ys.map(function (y, i) { return o['s' + i] == null ? '–' : o['s' + i]; }))); });
+    var mround = function (v) { return v == null ? '–' : (v === Infinity ? '12+' : Math.round(v * 10) / 10); };
+    w1.addRow(['Marka', 'Model', 'Toplam stok'].concat(sp ? ['Bayiye faturalı', 'Konsinye'] : []).concat(ys.map(function (y, i) { return yLabel(i); })).concat(['Yıllık satış (' + s12Label() + ')', 'Devir (×/yıl)', 'Kaç ayda satılır (ay)', 'Başarı']));
+    list.forEach(function (o) { var m = ds.models[o.i]; w1.addRow([bname(m.b), m.n, o.t].concat(sp ? [o.f, o.k] : []).concat(ys.map(function (y, i) { return o['s' + i] == null ? '–' : o['s' + i]; })).concat([o.s12 == null ? '–' : o.s12, mround(o.dev), mround(o.mon), msBasariTxt(o)])); });
     var tsum = function (k) { var a = list.map(function (o) { return o[k]; }).filter(function (v) { return v != null; }); return a.length ? sum(a) : '–'; };
-    w1.addRow(['Genel toplam', '', tsum('t')].concat(sp ? [tsum('f'), tsum('k')] : []).concat(ys.map(function (y, i) { return tsum('s' + i); })));
+    w1.addRow(['Genel toplam', '', tsum('t')].concat(sp ? [tsum('f'), tsum('k')] : []).concat(ys.map(function (y, i) { return tsum('s' + i); })).concat([tsum('s12'), '', '', '']));
     w1.addRow([]); w1.addRow([mstokNote()]);
-    widths(w1, [14, 24, 14, 16, 14, 22, 22]); w1.views = [{ state: 'frozen', ySplit: 1 }];
+    w1.addRow(['Başarı kademesi: 0–3 ay çok başarılı · 3–6 ay orta derecede başarılı · 6–12 ay başarısız · 12+ ay çok başarısız']);
+    widths(w1, [14, 24, 14, 16, 14, 22, 22, 22, 13, 18, 22]); w1.views = [{ state: 'frozen', ySplit: 1 }];
     var w2 = wb.addWorksheet('Bayi Detayları');
     w2.addRow(['Marka', 'Model', 'Bayi kodu', 'Bayi Adı', 'Şehir'].concat(sp ? ['Faturalı', 'Konsinye'] : []).concat(['Toplam']));
     list.forEach(function (o) { var m = ds.models[o.i]; o.dl.forEach(function (x) { w2.addRow([bname(m.b), m.n, x.d.c, x.d.n, x.d.s].concat(sp ? [x.f, x.k] : []).concat([x.t])); }); });
